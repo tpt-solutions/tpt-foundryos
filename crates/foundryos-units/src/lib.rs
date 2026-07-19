@@ -47,6 +47,12 @@ macro_rules! unit_newtype {
                 self.0
             }
 
+            /// Raw fixed-point representation (generic accessor for cross-unit math).
+            #[inline]
+            pub const fn as_raw(self) -> i64 {
+                self.0
+            }
+
             /// Checked addition. Returns `None` on overflow.
             #[inline]
             pub fn checked_add(self, rhs: Self) -> Option<Self> {
