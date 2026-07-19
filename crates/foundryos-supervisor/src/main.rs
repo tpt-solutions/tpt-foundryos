@@ -22,6 +22,16 @@ fn main() {
     );
     println!("final safety state: {:?}", sup.safety_state());
 
+    // Demonstrate the OPC-UA address-space mirror for an external HMI.
+    let host = sup.opcua_host();
+    println!(
+        "opcua nodes: temp={:?} pressure={:?} voltage={:?} safety={:?}",
+        host.read(foundryos_supervisor::opcua_host::nodes::REACTOR_TEMP),
+        host.read(foundryos_supervisor::opcua_host::nodes::REACTOR_PRESSURE),
+        host.read(foundryos_supervisor::opcua_host::nodes::CELL_VOLTAGE),
+        host.read(foundryos_supervisor::opcua_host::nodes::SAFETY_STATE),
+    );
+
     if approved == 0 {
         eprintln!("warning: no commands were approved; check plant/safety wiring");
         std::process::exit(1);

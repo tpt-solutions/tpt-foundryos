@@ -23,8 +23,15 @@ foundryos-digital-twin.workspace = true
 foundryos-io-core = { workspace = true, features = ["serde"] }
 foundryos-sim-plant.workspace = true
 foundryos-arbiter.workspace = true
-foundryos-ethercat.workspace = true
+foundryos-ethercat = { workspace = true, optional = true }
 foundryos-opcua.workspace = true
+
+[features]
+default = []
+# Use a real EtherCAT-backed IO backend instead of the permanent simulated plant.
+# In production the safety PLC runs on separate hardware; this feature selects the
+# EtherCAT transport path. Off by default so CI/dev use the sim plant.
+real-io = ["foundryos-ethercat"]
 
 [dev-dependencies]
 proptest.workspace = true

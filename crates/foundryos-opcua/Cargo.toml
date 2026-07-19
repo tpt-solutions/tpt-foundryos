@@ -12,6 +12,8 @@ readme = "README.md"
 [dependencies]
 foundryos-types = { workspace = true, features = ["serde"] }
 foundryos-units = { workspace = true, features = ["serde"] }
+sha2 = "0.10"
+hmac = "0.12"
 
 [dev-dependencies]
 proptest.workspace = true

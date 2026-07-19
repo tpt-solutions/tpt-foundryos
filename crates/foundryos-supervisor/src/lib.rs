@@ -8,8 +8,16 @@
 use foundryos_arbiter::{Arbiter, Arbitration, TagMap};
 use foundryos_control_core::Setpoint;
 use foundryos_control_feedforward::FeedForwardController;
-use foundryos_safety_core::{Limit, Limits};
+use foundryos_safety_core::{Limit, Limits, SafetyState};
 use foundryos_sim_plant::{tags as sim_tags, SimPlant};
+
+pub mod opcua_host;
+pub use opcua_host::OpcuaHost;
+
+#[cfg(feature = "real-io")]
+mod ethercat_backend;
+#[cfg(feature = "real-io")]
+pub use ethercat_backend::EthercatBackend;
 
 /// Default safety limits for the simulated reactor: bound the off-gas pressure and
 /// the commanded cell voltage.
@@ -43,6 +51,7 @@ pub struct Supervisor {
     cycles: u64,
     last_voltage: foundryos_units::Voltage,
     last_coolant: foundryos_units::MassFlow,
+    opcua: OpcuaHost,
 }
 
 impl Supervisor {
@@ -66,6 +75,7 @@ impl Supervisor {
             cycles: 0,
             last_voltage: foundryos_units::Voltage::from_milli_volt(0),
             last_coolant: foundryos_units::MassFlow::from_kg_per_s(0, 0),
+            opcua: OpcuaHost::new(),
         }
     }
 
@@ -87,7 +97,31 @@ impl Supervisor {
         // Advance the simulated plant one step to reflect the new actuator command.
         self.arbiter.backend_mut().tick();
         self.cycles += 1;
+
+        // Mirror telemetry into the OPC-UA address space for external HMI.
+        let (t, p) = self.read_telemetry_words();
+        self.opcua.publish(t, p, out.voltage.as_milli_volt() as u16, safety_state_code(self.safety_state()));
         outcome
+    }
+
+    /// Read current reactor temp/pressure as raw u16 PDO words.
+    fn read_telemetry_words(&self) -> (u16, u16) {
+        let t = self
+            .arbiter
+            .read_temp()
+            .map(|v| (v.as_kelvin().clamp(0, 0xffff)) as u16)
+            .unwrap_or(0);
+        let p = self
+            .arbiter
+            .read_pressure()
+            .map(|v| (v.as_pa() / 100).clamp(0, 0xffff) as u16)
+            .unwrap_or(0);
+        (t, p)
+    }
+
+    /// Borrow the OPC-UA host (for the network endpoint to serve).
+    pub fn opcua_host(&self) -> &OpcuaHost {
+        &self.opcua
     }
 
     /// Run `n` cycles.
@@ -140,5 +174,16 @@ impl Supervisor {
     /// Last applied actuator values (for telemetry/logging).
     pub fn last_command(&self) -> (foundryos_units::Voltage, foundryos_units::MassFlow) {
         (self.last_voltage, self.last_coolant)
+    }
+}
+
+/// Map a safety state to a stable u16 code for telemetry/HMI.
+pub fn safety_state_code(s: SafetyState) -> u16 {
+    match s {
+        SafetyState::Nominal => 0,
+        SafetyState::Warning => 1,
+        SafetyState::Tripped(_) => 2,
+        SafetyState::Locked => 3,
+        SafetyState::ManualReset => 4,
     }
 }
