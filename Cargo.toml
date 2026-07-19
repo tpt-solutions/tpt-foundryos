@@ -1,0 +1,52 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/foundryos-units",
+    "crates/foundryos-types",
+    "crates/foundryos-safety-core",
+    "crates/foundryos-safety-plc",
+    "crates/foundryos-io-core",
+    "crates/foundryos-physics",
+    "crates/foundryos-sim-plant",
+    "crates/foundryos-digital-twin",
+    "crates/foundryos-control-core",
+    "crates/foundryos-control-feedforward",
+    "crates/foundryos-arbiter",
+    "crates/foundryos-ethercat",
+    "crates/foundryos-opcua",
+    "crates/foundryos-supervisor",
+]
+exclude = [
+    "crates/foundryos-safety-proofs",
+]
+
+[workspace.package]
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.81"
+version = "0.1.0"
+repository = "https://github.com/foundryos/foundryos"
+authors = ["FoundryOS Contributors"]
+homepage = "https://github.com/foundryos/foundryos"
+description = "Autonomous ISRU chemical plant control — safety-critical process control for lunar refineries"
+readme = "README.md"
+
+[workspace.dependencies]
+foundryos-units = { path = "crates/foundryos-units", version = "0.1", default-features = false }
+foundryos-types = { path = "crates/foundryos-types", version = "0.1", default-features = false }
+foundryos-safety-core = { path = "crates/foundryos-safety-core", version = "0.1", default-features = false }
+foundryos-safety-plc = { path = "crates/foundryos-safety-plc", version = "0.1", default-features = false }
+foundryos-io-core = { path = "crates/foundryos-io-core", version = "0.1", default-features = false }
+foundryos-physics = { path = "crates/foundryos-physics", version = "0.1" }
+foundryos-sim-plant = { path = "crates/foundryos-sim-plant", version = "0.1" }
+foundryos-digital-twin = { path = "crates/foundryos-digital-twin", version = "0.1" }
+foundryos-control-core = { path = "crates/foundryos-control-core", version = "0.1" }
+foundryos-control-feedforward = { path = "crates/foundryos-control-feedforward", version = "0.1" }
+foundryos-arbiter = { path = "crates/foundryos-arbiter", version = "0.1" }
+foundryos-ethercat = { path = "crates/foundryos-ethercat", version = "0.1" }
+foundryos-opcua = { path = "crates/foundryos-opcua", version = "0.1" }
+foundryos-supervisor = { path = "crates/foundryos-supervisor", version = "0.1" }
+
+serde = { version = "1", default-features = false, features = ["derive"] }
+thiserror = "1"
+proptest = "1"

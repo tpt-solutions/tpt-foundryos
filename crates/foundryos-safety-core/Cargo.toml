@@ -1,0 +1,14 @@
+[package]
+name = "foundryos-safety-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Formally-verifiable safety state machine (limit checks, valve lock, watchdog, evaluate) for FoundryOS"
+readme = "README.md"
+
+[dependencies]
+foundryos-units = { workspace = true, default-features = false }
+foundryos-types = { workspace = true, default-features = false }

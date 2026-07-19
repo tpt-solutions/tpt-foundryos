@@ -1,0 +1,19 @@
+[package]
+name = "foundryos-sim-plant"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Permanent production-quality simulated hardware backend implementing io-core, driven by physics, with fault injection"
+readme = "README.md"
+
+[dependencies]
+foundryos-units = { workspace = true, features = ["serde"] }
+foundryos-types = { workspace = true, features = ["serde"] }
+foundryos-io-core = { workspace = true, features = ["serde"] }
+foundryos-physics.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

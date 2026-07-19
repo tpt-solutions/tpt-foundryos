@@ -1,0 +1,19 @@
+[package]
+name = "foundryos-io-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Transport-agnostic IO trait boundary (IoSource/IoSink/Subscribe) implemented by sim and real backends"
+readme = "README.md"
+
+[dependencies]
+foundryos-types = { workspace = true, default-features = false }
+foundryos-units = { workspace = true, default-features = false }
+serde = { workspace = true, optional = true }
+
+[features]
+default = ["serde"]
+serde = ["dep:serde", "foundryos-types/serde", "foundryos-units/serde"]

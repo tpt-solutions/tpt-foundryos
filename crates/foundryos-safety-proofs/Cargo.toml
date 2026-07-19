@@ -1,0 +1,17 @@
+[package]
+name = "foundryos-safety-proofs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+description = "Creusot contracts/specs over foundryos-safety-core's public API (nightly-only, never published)"
+
+[dependencies]
+foundryos-units = { workspace = true, features = ["serde"] }
+foundryos-types = { workspace = true, features = ["serde"] }
+foundryos-safety-core = { workspace = true }
+
+[package.metadata.creusot]

@@ -1,0 +1,30 @@
+[package]
+name = "foundryos-supervisor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Composition root wiring arbiter+control+safety+twin+IO backends into a running process; hosts OPC-UA server"
+readme = "README.md"
+
+[[bin]]
+name = "foundryos-supervisor"
+path = "src/main.rs"
+
+[dependencies]
+foundryos-units = { workspace = true, features = ["serde"] }
+foundryos-types = { workspace = true, features = ["serde"] }
+foundryos-safety-core = { workspace = true }
+foundryos-control-core = { workspace = true, features = ["serde"] }
+foundryos-control-feedforward.workspace = true
+foundryos-digital-twin.workspace = true
+foundryos-io-core = { workspace = true, features = ["serde"] }
+foundryos-sim-plant.workspace = true
+foundryos-arbiter.workspace = true
+foundryos-ethercat.workspace = true
+foundryos-opcua.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

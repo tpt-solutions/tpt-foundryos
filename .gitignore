@@ -1,0 +1,23 @@
+# Editor / OS scratch
+/target
+**/*.rs.bk
+*.pdb
+.DS_Store
+Thumbs.db
+
+# Cargo
+Cargo.lock
+**/target
+
+# Creusot / proofs
+**/why3session.xml
+**/*.mlcfg
+**/.creusot
+
+# IDE
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# CI local
+*.log

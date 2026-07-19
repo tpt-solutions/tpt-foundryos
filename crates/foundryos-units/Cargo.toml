@@ -1,0 +1,17 @@
+[package]
+name = "foundryos-units"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "SI unit newtypes (Pressure, Temperature, MassFlow, Voltage) with checked arithmetic for FoundryOS"
+readme = "README.md"
+
+[dependencies]
+serde = { workspace = true, optional = true }
+
+[features]
+default = ["serde"]
+serde = ["dep:serde"]

@@ -1,0 +1,18 @@
+[package]
+name = "foundryos-types"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Shared vocabulary (TagId, Timestamp, Error, command/verdict DTOs) for FoundryOS"
+readme = "README.md"
+
+[dependencies]
+foundryos-units = { workspace = true, default-features = false }
+serde = { workspace = true, optional = true }
+
+[features]
+default = ["serde"]
+serde = ["dep:serde", "foundryos-units/serde"]

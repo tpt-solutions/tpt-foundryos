@@ -1,0 +1,31 @@
+name: creusot
+
+# Dedicated, isolated workflow for formal verification. Triggered only when the
+# safety crates change. Pinned to an explicit nightly so the workspace's stable-only
+# cadence is never blocked by Creusot toolchain churn.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/foundryos-safety-core/**"
+      - "crates/foundryos-safety-proofs/**"
+  pull_request:
+    paths:
+      - "crates/foundryos-safety-core/**"
+      - "crates/foundryos-safety-proofs/**"
+
+env:
+  CREUSOT_NIGHTLY: "nightly-2024-01-01"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned nightly + Creusot
+        run: |
+          rustup toolchain install ${{ env.CREUSOT_NIGHTLY }} --component rust-src
+          cargo +${{ env.CREUSOT_NIGHTLY }} install creusot
+      - name: Prove safety-core
+        run: cargo +${{ env.CREUSOT_NIGHTLY }} creusot --only-crate safety-proofs

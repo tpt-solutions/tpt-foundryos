@@ -1,0 +1,16 @@
+[package]
+name = "foundryos-control-feedforward"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Feed-forward controller using digital-twin forecasts to preempt thermal spikes"
+readme = "README.md"
+
+[dependencies]
+foundryos-units.workspace = true
+foundryos-types.workspace = true
+foundryos-control-core.workspace = true
+foundryos-digital-twin.workspace = true

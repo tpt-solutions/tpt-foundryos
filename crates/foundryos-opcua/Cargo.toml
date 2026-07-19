@@ -1,0 +1,17 @@
+[package]
+name = "foundryos-opcua"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Native OPC-UA binary-TCP transport: secure channel, session mgmt, read/write/subscribe (client + server)"
+readme = "README.md"
+
+[dependencies]
+foundryos-types = { workspace = true, features = ["serde"] }
+foundryos-units = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+proptest.workspace = true

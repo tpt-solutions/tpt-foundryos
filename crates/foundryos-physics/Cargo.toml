@@ -1,0 +1,14 @@
+[package]
+name = "foundryos-physics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Pure thermodynamics/reaction-kinetics model of molten regolith electrolysis for FoundryOS"
+readme = "README.md"
+
+[dependencies]
+foundryos-units = { workspace = true, features = ["serde"] }
+foundryos-types = { workspace = true, features = ["serde"] }

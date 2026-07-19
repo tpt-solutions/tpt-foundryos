@@ -1,0 +1,21 @@
+[package]
+name = "foundryos-arbiter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Dev/sim-topology arbitration: control proposes -> safety evaluates -> approved writes reach IO"
+readme = "README.md"
+
+[dependencies]
+foundryos-units = { workspace = true, features = ["serde"] }
+foundryos-types = { workspace = true, features = ["serde"] }
+foundryos-safety-core = { workspace = true }
+foundryos-control-core.workspace = true
+foundryos-io-core = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+foundryos-sim-plant.workspace = true
+proptest.workspace = true
