@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-digital-twin"
 version.workspace = true
 edition.workspace = true
@@ -8,6 +8,8 @@ repository.workspace = true
 authors.workspace = true
 description = "Continuous forward-prediction of plant state over foundryos-physics for feed-forward control"
 readme = "README.md"
+keywords = ["digital-twin", "prediction", "simulation"]
+categories = ["simulation", "science"]
 
 [dependencies]
 foundryos-units = { workspace = true, features = ["serde"] }
@@ -16,3 +18,9 @@ foundryos-physics.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

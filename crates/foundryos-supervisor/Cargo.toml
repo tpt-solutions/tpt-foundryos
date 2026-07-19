@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-supervisor"
 version.workspace = true
 edition.workspace = true
@@ -8,6 +8,8 @@ repository.workspace = true
 authors.workspace = true
 description = "Composition root wiring arbiter+control+safety+twin+IO backends into a running process; hosts OPC-UA server"
 readme = "README.md"
+keywords = ["supervisor", "process-control", "industrial"]
+categories = ["industrial", "science"]
 
 [[bin]]
 name = "foundryos-supervisor"
@@ -35,3 +37,9 @@ real-io = ["foundryos-ethercat"]
 
 [dev-dependencies]
 proptest.workspace = true
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

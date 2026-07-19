@@ -13,7 +13,7 @@
 //!
 //! 1. **Valve-lock**: a valve is never in [`ValveState::Open`] while the machine is in
 //!    [`SafetyState::Locked`] or [`SafetyState::Tripped`]. See [`SafetyMachine::valve_state`].
-//! 2. **Verdict monotonicity**: for a fixed [`Limits`] set, [`evaluate`]'s verdict is
+//! 2. **Verdict monotonicity**: for a fixed [`Limits`] set, [`SafetyMachine::evaluate`]'s verdict is
 //!    monotonic in the pressure/temperature margin — a tighter margin never yields a
 //!    *less* severe verdict than a wider one.
 //! 3. **Overflow freedom**: no integer overflow in `evaluate` arithmetic under the

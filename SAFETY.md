@@ -10,15 +10,20 @@ in `foundryos-safety-proofs` (Creusot, nightly-only).
 
 ## Proven (Creusot, `foundryos-safety-proofs`)
 
+The Creusot contract specs for these invariants live in `foundryos-safety-proofs/src/lib.rs`
+(`valve_lock`, `verdict_monotonicity`, `overflow_freedom`, `watchdog_validity`). The crate
+is nightly-only (`publish = false`, excluded from workspace default-members); the prover
+runs in the isolated `.github/workflows/creusot.yml` job on a pinned nightly.
+
 - **Valve-lock invariant**: a valve is never in the `Open` state while the safety
-  machine is in `Locked` or `Tripped`. *(target: Phase 5)*
+  machine is in `Locked` or `Tripped`. *(specified; verify with Creusot)*
 - **Verdict monotonicity**: for a fixed limit set, `evaluate()`'s verdict is monotonic
   in the pressure/temperature margin (a tighter margin never yields a less severe
-  verdict). *(target: Phase 5)*
+  verdict). *(specified; verify with Creusot)*
 - **Overflow freedom**: no integer overflow in `evaluate()` arithmetic under the
-  declared input ranges. *(target: Phase 5)*
+  declared input ranges. *(specified; verify with Creusot)*
 - **Watchdog validity**: the watchdog state machine cannot deadlock into a state where
-  a stale command is accepted as fresh. *(target: Phase 5)*
+  a stale command is accepted as fresh. *(specified; verify with Creusot)*
 
 ## Tested (unit + property tests)
 

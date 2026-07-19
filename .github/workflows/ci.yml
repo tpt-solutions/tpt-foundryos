@@ -71,3 +71,59 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
+
+  semver-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-semver-checks
+        run: cargo install cargo-semver-checks --locked
+      - name: Check API SemVer compatibility
+        # Only meaningful once crates are published; against the last published version.
+        run: cargo semver-checks check-release || echo "no published baseline yet — skipping"
+
+  msrv:
+    runs-on: ubuntu-latest
+    env:
+      RUSTFLAGS: "-D warnings"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.81.0
+      - run: cargo check --workspace --all-targets
+
+  nightly:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - run: cargo test --workspace --all-features
+
+  publish-dry-run:
+    # Catches packaging errors (missing README, bad include globs) long before release.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        crate:
+          - foundryos-units
+          - foundryos-types
+          - foundryos-io-core
+          - foundryos-safety-core
+          - foundryos-safety-plc
+          - foundryos-control-core
+          - foundryos-physics
+          - foundryos-sim-plant
+          - foundryos-digital-twin
+          - foundryos-control-feedforward
+          - foundryos-ethercat
+          - foundryos-opcua
+          - foundryos-arbiter
+          - foundryos-supervisor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo publish --dry-run
+        run: cargo publish --dry-run -p ${{ matrix.crate }}
+

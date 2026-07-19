@@ -1,0 +1,18 @@
+[package]
+name = "foundryos-opcua-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+foundryos-opcua = { path = ".." }
+
+[[bin]]
+name = "verify_message"
+path = "fuzz_targets/verify_message.rs"
+test = false
+doc = false

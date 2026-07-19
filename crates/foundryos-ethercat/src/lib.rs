@@ -83,6 +83,38 @@ pub fn pdo_datagram(station: u16, out: u16) -> Datagram {
     }
 }
 
+/// Parse a datagram from its on-wire byte layout: 2 bytes station address (LE), 1 byte
+/// command, 1 byte index, `len` payload bytes, then the trailing FCS byte.
+///
+/// Returns `None` if the buffer is too short or the trailing FCS does not match. This
+/// is the untrusted-input entry point and is a fuzzing target (`fuzz/` in this crate).
+pub fn decode_datagram(buf: &[u8]) -> Option<Datagram> {
+    if buf.len() < 6 {
+        return None; // station(2) + cmd(1) + index(1) + len(1) + at least 1 data + fcs(1)
+    }
+    let station_address = u16::from_le_bytes([buf[0], buf[1]]);
+    let cmd = buf[2];
+    let index = buf[3];
+    let len = buf[4] as usize;
+    if len > 4 || buf.len() < 5 + len + 1 {
+        return None;
+    }
+    let mut data = [0u8; 4];
+    data[..len].copy_from_slice(&buf[5..5 + len]);
+    let d = Datagram {
+        station_address,
+        cmd,
+        index,
+        data,
+        len: buf[4],
+    };
+    let got_fcs = buf[5 + len];
+    if fcs(&d) != got_fcs {
+        return None;
+    }
+    Some(d)
+}
+
 /// CRC-8 (EtherCAT FCS) over a datagram's address/command/index/data.
 pub fn fcs(d: &Datagram) -> u8 {
     let mut crc: u8 = 0xff;
@@ -191,7 +223,7 @@ impl SoftwareSlave {
     }
 }
 
-/// Encode a process [`Sample`]-like value into a u16 PDO word (saturating).
+/// Encode a process value (a `foundryos_io_core::Sample` scalar) into a u16 PDO word (saturating).
 pub fn encode_u16(v: i32) -> u16 {
     v.clamp(0, 0xffff) as u16
 }
@@ -270,5 +302,28 @@ mod tests {
         let w = 1000u16;
         assert_eq!(decode_pressure(w).as_pa(), 100_000);
         assert_eq!(decode_temperature(w).as_kelvin(), 5000);
+    }
+
+    #[test]
+    fn decode_datagram_roundtrip_and_reject() {
+        let d = pdo_datagram(7, 0xABCD);
+        // Re-encode the on-wire layout: addr(2) cmd(1) index(1) len(1) data(len) fcs(1).
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&d.station_address.to_le_bytes());
+        buf.push(d.cmd);
+        buf.push(d.index);
+        buf.push(d.len);
+        buf.extend_from_slice(&d.data[..d.len as usize]);
+        buf.push(fcs(&d));
+        assert_eq!(decode_datagram(&buf), Some(d));
+
+        // A corrupted FCS must be rejected.
+        let mut bad = buf.clone();
+        let last = bad.len() - 1;
+        bad[last] ^= 0xff;
+        assert_eq!(decode_datagram(&bad), None);
+
+        // Too-short buffers must be rejected without panicking.
+        assert_eq!(decode_datagram(&[0u8; 3]), None);
     }
 }

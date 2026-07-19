@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-safety-core"
 version.workspace = true
 edition.workspace = true
@@ -8,6 +8,8 @@ repository.workspace = true
 authors.workspace = true
 description = "Formally-verifiable safety state machine (limit checks, valve lock, watchdog, evaluate) for FoundryOS"
 readme = "README.md"
+keywords = ["safety", "state-machine", "no-std", "formal-verification"]
+categories = ["embedded", "no-std", "science"]
 
 [dependencies]
 foundryos-units = { workspace = true, default-features = false }
@@ -16,3 +18,10 @@ foundryos-io-core = { workspace = true, default-features = false }
 
 [dev-dependencies]
 proptest.workspace = true
+criterion = "0.5"
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

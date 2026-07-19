@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-control-core"
 version.workspace = true
 edition.workspace = true
@@ -8,6 +8,8 @@ repository.workspace = true
 authors.workspace = true
 description = "Control-domain vocabulary, command/telemetry types, loop scheduler trait (no safety-core dependency)"
 readme = "README.md"
+keywords = ["control", "optimizer", "setpoint"]
+categories = ["science", "simulation"]
 
 [dependencies]
 foundryos-units = { workspace = true, features = ["serde"] }
@@ -17,3 +19,9 @@ foundryos-io-core = { workspace = true, features = ["serde"] }
 [features]
 default = ["serde"]
 serde = ["foundryos-units/serde", "foundryos-types/serde", "foundryos-io-core/serde"]
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

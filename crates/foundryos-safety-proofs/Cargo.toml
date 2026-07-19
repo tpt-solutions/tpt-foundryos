@@ -1,17 +1,39 @@
-[package]
+﻿[package]
 name = "foundryos-safety-proofs"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-rust-version.workspace = true
-repository.workspace = true
-authors.workspace = true
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.81"
+repository = "https://github.com/foundryos/foundryos"
+authors = ["FoundryOS Contributors"]
 publish = false
 description = "Creusot contracts/specs over foundryos-safety-core's public API (nightly-only, never published)"
+keywords = ["safety", "formal-verification", "creusot"]
+categories = ["science"]
 
 [dependencies]
-foundryos-units = { workspace = true, features = ["serde"] }
-foundryos-types = { workspace = true, features = ["serde"] }
-foundryos-safety-core = { workspace = true }
+foundryos-units = { path = "../foundryos-units", version = "0.1", default-features = false }
+foundryos-types = { path = "../foundryos-types", version = "0.1", default-features = false }
+foundryos-safety-core = { path = "../foundryos-safety-core", version = "0.1", default-features = false }
+foundryos-io-core = { path = "../foundryos-io-core", version = "0.1", default-features = false }
+
+# Creusot contracts (`creusot_contracts`) are supplied by the proving toolchain in the
+# pinned-nightly CI job (`.github/workflows/creusot.yml`) via `cargo install creusot`.
+# On stable builds (and everywhere this crate is excluded from) the contract attribute
+# macros are provided by the local no-op shim in `src/lib.rs`, so the crate always
+# compiles and the intended specs remain documented.
 
 [package.metadata.creusot]
+
+[features]
+# Enabling this swaps the local no-op shim in `src/lib.rs` for the real
+# `creusot_contracts` macros (provided by `cargo install creusot` in the pinned-nightly
+# CI job) so the proof harnesses are actually checked. Off by default so the crate
+# builds on stable with no external prover dependency.
+creusot = []
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

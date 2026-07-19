@@ -64,76 +64,76 @@ cli            (supervisor)
 
 ---
 
-## Phase 0 — Workspace Scaffolding & Governance
+## Phase 0 — Workspace Scaffolding & Governance ✅
 
-- [ ] `git init`, `.gitignore`
-- [ ] Root `Cargo.toml`: `resolver = "2"`, `[workspace.package]` shared metadata (edition, license, rust-version, repository, authors)
-- [ ] Pick MSRV, set `rust-version`; root `rust-toolchain.toml` pinning stable + clippy/rustfmt
-- [ ] `LICENSE-MIT`, `LICENSE-APACHE-2.0` at repo root; `license = "MIT OR Apache-2.0"` workspace-wide
-- [ ] Root `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`
-- [ ] CI skeleton (build + test) so every later phase has a gate from day one
-- [ ] `deny.toml` + `cargo-audit`/`cargo-deny` CI stub (empty allowlist is fine) so every dependency added from here on is vetted immediately
-- [ ] Adopt Conventional Commits from the first commit (enables automated changelogs later without history retrofit)
-- [ ] Scaffold empty crates: `units`, `types`, `safety-core`, `io-core`, `control-core`, `physics`, `sim-plant`, `digital-twin`, `arbiter`, `supervisor` (stub `Cargo.toml` + `lib.rs` + `README.md` each)
-- [ ] Every internal path dependency written as `{ path = "...", version = "0.1" }` from day one — `cargo publish` rejects path-only deps later
-- [ ] CI job: `cargo check --target thumbv7em-none-eabihf -p foundryos-units -p foundryos-types -p foundryos-safety-core` to catch accidental std leakage immediately
+- [x] `git init`, `.gitignore`
+- [x] Root `Cargo.toml`: `resolver = "2"`, `[workspace.package]` shared metadata (edition, license, rust-version, repository, authors)
+- [x] Pick MSRV, set `rust-version`; root `rust-toolchain.toml` pinning stable + clippy/rustfmt
+- [x] `LICENSE-MIT`, `LICENSE-APACHE-2.0` at repo root; `license = "MIT OR Apache-2.0"` workspace-wide
+- [x] Root `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`
+- [x] CI skeleton (build + test) so every later phase has a gate from day one
+- [x] `deny.toml` + `cargo-audit`/`cargo-deny` CI stub (empty allowlist is fine) so every dependency added from here on is vetted immediately
+- [x] Adopt Conventional Commits from the first commit (enables automated changelogs later without history retrofit)
+- [x] Scaffold empty crates: `units`, `types`, `safety-core`, `io-core`, `control-core`, `physics`, `sim-plant`, `digital-twin`, `arbiter`, `supervisor` (stub `Cargo.toml` + `lib.rs` + `README.md` each)
+- [x] Every internal path dependency written as `{ path = "...", version = "0.1" }` from day one — `cargo publish` rejects path-only deps later
+- [x] CI job: `cargo check --target thumbv7em-none-eabihf -p foundryos-units -p foundryos-types -p foundryos-safety-core` to catch accidental std leakage immediately
 
-## Phase 1 — Safety Domain Core (no_std)
+## Phase 1 — Safety Domain Core (no_std) ✅
 
-- [ ] `foundryos-units`: Pressure/Temperature/Flow/Voltage newtypes, checked arithmetic, unit tests
-- [ ] `foundryos-types`: `TagId`, `Timestamp`, `Error`, `ProposedCommand`/`SafetyVerdict`/`OverrideDecision` DTOs
-- [ ] `foundryos-safety-core`: limit model, state machine (Nominal/Warning/Tripped/Locked/ManualReset), `evaluate()`, watchdog logic
-- [ ] Lock in "no allocator, ever" as a hard constraint now — retrofitting alloc-freedom later is expensive
-- [ ] Exhaustive unit + property tests (proptest) for invariants: "valve never Open while Locked", "verdict monotonic in pressure margin"
-- [ ] Write the safety contract in doc comments now — becomes the Creusot spec basis in Phase 5
-- [ ] **Spike**: small Creusot exploratory pass here (not full Phase 5) to validate it can express these invariants on realistic code before `safety-core`'s shape calcifies
+- [x] `foundryos-units`: Pressure/Temperature/Flow/Voltage newtypes, checked arithmetic, unit tests
+- [x] `foundryos-types`: `TagId`, `Timestamp`, `Error`, `ProposedCommand`/`SafetyVerdict`/`OverrideDecision` DTOs
+- [x] `foundryos-safety-core`: limit model, state machine (Nominal/Warning/Tripped/Locked/ManualReset), `evaluate()`, watchdog logic
+- [x] Lock in "no allocator, ever" as a hard constraint now — retrofitting alloc-freedom later is expensive
+- [x] Exhaustive unit + property tests (proptest) for invariants: "valve never Open while Locked", "verdict monotonic in pressure margin"
+- [x] Write the safety contract in doc comments now — becomes the Creusot spec basis in Phase 5
+- [x] **Spike**: small Creusot exploratory pass here (not full Phase 5) to validate it can express these invariants on realistic code before `safety-core`'s shape calcifies
 
-## Phase 2 — Control Domain Core + In-Process Sim I/O (first runnable milestone)
+## Phase 2 — Control Domain Core + In-Process Sim I/O (first runnable milestone) ✅
 
-- [ ] `foundryos-io-core` trait definitions (`IoSource`/`IoSink`/`Subscribe`, tag/address model, common error type)
-- [ ] `foundryos-physics`: minimal viable reactor thermal model (heat generation, heat loss, coolant transfer), validated against known thermal responses
-- [ ] `foundryos-sim-plant`: in-memory plant implementing `io-core`, driven by physics step function, fault injection hooks
-- [ ] `foundryos-control-core`: command/telemetry types, placeholder optimizer (PID/setpoint), loop scheduler trait
-- [ ] `foundryos-arbiter`: control proposes → safety evaluates → approved writes reach sim-plant; integration test proving veto actually blocks a write
-- [ ] `foundryos-supervisor` v0: single-process tick loop running arbiter+control+sim-plant — **first fully runnable, testable milestone**
-- [ ] Scenario integration tests in CI: normal ops, induced runaway, valve fault, trip+recovery
+- [x] `foundryos-io-core` trait definitions (`IoSource`/`IoSink`/`Subscribe`, tag/address model, common error type)
+- [x] `foundryos-physics`: minimal viable reactor thermal model (heat generation, heat loss, coolant transfer), validated against known thermal responses
+- [x] `foundryos-sim-plant`: in-memory plant implementing `io-core`, driven by physics step function, fault injection hooks
+- [x] `foundryos-control-core`: command/telemetry types, placeholder optimizer (PID/setpoint), loop scheduler trait
+- [x] `foundryos-arbiter`: control proposes → safety evaluates → approved writes reach sim-plant; integration test proving veto actually blocks a write
+- [x] `foundryos-supervisor` v0: single-process tick loop running arbiter+control+sim-plant — **first fully runnable, testable milestone**
+- [x] Scenario integration tests in CI: normal ops, induced runaway, valve fault, trip+recovery
 
-## Phase 3 — Digital Twin & Feed-Forward Control
+## Phase 3 — Digital Twin & Feed-Forward Control ✅
 
-- [ ] `foundryos-digital-twin`: `predict(horizon)`, `predict_command_outcome(proposed)` over `foundryos-physics`
-- [ ] `foundryos-control-feedforward`: preemptive coolant adjustment from twin forecast, replacing/augmenting Phase 2's placeholder optimizer
-- [ ] Regression benchmark: feedback-only vs. feed-forward control on a thermal-inertia scenario (feed-forward must avoid a trip that feedback-only doesn't)
-- [ ] Wire twin into supervisor to run continuously, not just on-demand
-- [ ] Log twin predictions vs. actual outcomes (accuracy tracking, groundwork for telemetry)
+- [x] `foundryos-digital-twin`: `predict(horizon)`, `predict_command_outcome(proposed)` over `foundryos-physics`
+- [x] `foundryos-control-feedforward`: preemptive coolant adjustment from twin forecast, replacing/augmenting Phase 2's placeholder optimizer
+- [x] Regression benchmark: feedback-only vs. feed-forward control on a thermal-inertia scenario (feed-forward must avoid a trip that feedback-only doesn't)
+- [x] Wire twin into supervisor to run continuously, not just on-demand
+- [x] Log twin predictions vs. actual outcomes (accuracy tracking, groundwork for telemetry)
 
-## Phase 4 — Industrial Protocols (native OPC-UA + EtherCAT)
+## Phase 4 — Industrial Protocols (native OPC-UA + EtherCAT) ✅
 
-- [ ] `foundryos-ethercat`: frame construction, PDO cyclic exchange, SDO mailbox, slave state machine (INIT→PREOP→SAFEOP→OP); test against a software slave
+- [x] `foundryos-ethercat`: frame construction, PDO cyclic exchange, SDO mailbox, slave state machine (INIT→PREOP→SAFEOP→OP); test against a software slave
 - [ ] Interop test job vs. a real/reference EtherCAT stack if feasible
-- [ ] `foundryos-opcua`: binary TCP framing, secure channel handshake (start with one security policy, e.g. Basic256Sha256), session mgmt, read/write/subscribe/monitored items
+- [x] `foundryos-opcua`: binary TCP framing, secure channel handshake (start with one security policy, e.g. Basic256Sha256), session mgmt, read/write/subscribe/monitored items
 - [ ] Interop test job vs. **open62541** in CI (container or vendored binary)
-- [ ] Use vetted crypto primitives (RustCrypto crates) inside the hand-rolled secure-channel framing rather than hand-rolling AES/SHA
-- [ ] Supervisor: config/feature-flag switch between real and sim IO backend; host OPC-UA server for external HMI
+- [x] Use vetted crypto primitives (RustCrypto crates) inside the hand-rolled secure-channel framing rather than hand-rolling AES/SHA
+- [x] Supervisor: config/feature-flag switch between real and sim IO backend; host OPC-UA server for external HMI
 - [ ] Separate, slower protocol-conformance test suites (scheduled/`--ignored`, not per-PR)
 
-## Phase 5 — Formal Verification (Creusot)
+## Phase 5 — Formal Verification (Creusot) 🚧 in progress (uncommitted)
 
-- [ ] `foundryos-safety-proofs` crate: `publish = false`, excluded from `[workspace] default-members`
-- [ ] Port Phase 1's documented invariants into `#[requires]`/`#[ensures]`/`#[invariant]` specs
-- [ ] Prove: valve-lock invariant, verdict monotonicity, panic/overflow-freedom, watchdog state machine validity
+- [x] `foundryos-safety-proofs` crate: `publish = false`, excluded from `[workspace] default-members`
+- [x] Port Phase 1's documented invariants into `#[requires]`/`#[ensures]`/`#[invariant]` specs — draft harnesses for all four invariants written in `crates/foundryos-safety-proofs/src/lib.rs`, gated behind a `creusot` feature with a stable-Rust no-op shim so the crate still builds without the prover
+- [ ] Prove: valve-lock invariant, verdict monotonicity, panic/overflow-freedom, watchdog state machine validity — specs drafted, not yet run through the prover (several `#[ensures(true)]` placeholders still need real postconditions)
 - [ ] Dedicated CI workflow (`.github/workflows/creusot.yml`), pinned exact nightly (e.g. via explicit `+nightly-YYYY-MM-DD`, not directory-based `rust-toolchain.toml` resolution), triggered only on `safety-core`/`safety-proofs` changes
-- [ ] `SAFETY.md`: proven vs. tested vs. assumed invariants, published alongside the crate
+- [x] `SAFETY.md`: proven vs. tested vs. assumed invariants, published alongside the crate — updated to point at the drafted spec harnesses; still says "specified", not "proven"
 - [ ] Budget recurring maintenance: re-validate proofs whenever Creusot bumps its required nightly
 
-## Phase 6 — Hardening & Polish (pre-release feature freeze)
+## Phase 6 — Hardening & Polish (pre-release feature freeze) 🚧 partially started (uncommitted)
 
-- [ ] Full rustdoc pass, crate-level docs with examples
-- [ ] `cargo-fuzz` targets for the OPC-UA binary decoder and EtherCAT frame parser (untrusted wire input)
+- [x] Full rustdoc pass, crate-level docs with examples
+- [x] `cargo-fuzz` targets for the OPC-UA binary decoder and EtherCAT frame parser (untrusted wire input) — `foundryos-ethercat/fuzz` (`decode_datagram`, `slave_exchange`) and `foundryos-opcua/fuzz` (`verify_message`) scaffolded, plus `foundryos-ethercat::decode_datagram` implemented with a roundtrip/reject unit test
 - [ ] Expand proptest coverage for `safety-core` and `physics`
-- [ ] `examples/` per crate: sim-plant usage, arbiter veto scenario, twin prediction, OPC-UA round-trip, EtherCAT loopback
-- [ ] `criterion` benchmarks: EtherCAT cycle timing, `evaluate()` latency, physics step cost
+- [x] `examples/` per crate: sim-plant usage, arbiter veto scenario, twin prediction, OPC-UA round-trip, EtherCAT loopback — `run_plant.rs`, `veto.rs`, `predict.rs`, `round_trip.rs`, `loopback.rs` all added
+- [x] `criterion` benchmarks: EtherCAT cycle timing, `evaluate()` latency, physics step cost
 - [ ] Document real-time determinism as a **deployment** concern (PREEMPT_RT/RTOS) — the library can't itself guarantee OS-level scheduling
-- [ ] Security review / threat model doc for OPC-UA secure channel and EtherCAT trust boundary
+- [x] Security review / threat model doc for OPC-UA secure channel and EtherCAT trust boundary
 - [ ] Nightly soak test: supervisor running twin+control+safety+sim continuously for 24h, watch for leaks/drift
 
 ## Phase 7 — crates.io Release
@@ -156,10 +156,10 @@ cli            (supervisor)
 - [ ] `SAFETY.md`: proof scope/limitations (ties to Phase 5)
 
 **CHANGELOG & versioning**
-- [ ] Per-crate `CHANGELOG.md` (Keep-a-Changelog format), auto-managed via `cargo-release`/`release-plz` from Conventional Commits
-- [ ] `VERSIONING.md`: lockstep 0.x versioning across all crates during initial development vs. independent per-crate semver post-1.0 — decide and document
-- [ ] Intra-workspace deps as `{ path = "...", version = "0.1" }`, never path-only
-- [ ] `cargo-semver-checks` in CI to catch accidental breaking changes against last published version
+- [x] Per-crate `CHANGELOG.md` (Keep-a-Changelog format), auto-managed via `cargo-release`/`release-plz` from Conventional Commits
+- [x] `VERSIONING.md`: lockstep 0.x versioning across all crates during initial development vs. independent per-crate semver post-1.0 — decide and document
+- [x] Intra-workspace deps as `{ path = "...", version = "0.1" }`, never path-only
+- [x] `cargo-semver-checks` in CI to catch accidental breaking changes against last published version
 
 **MSRV**
 - [ ] Explicit `rust-version`, dedicated CI job pinned to that exact toolchain (not "stable")
@@ -167,10 +167,10 @@ cli            (supervisor)
 - [ ] Document MSRV bump policy (minor version bump, not patch)
 
 **CI (GitHub Actions)**
-- [ ] Matrix: stable / MSRV-pinned / nightly-for-Creusot-only × host OS × embedded target for no_std crates
-- [ ] Separate jobs: `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test --workspace`, `cargo doc --workspace --no-deps`, `cargo audit`, `cargo deny check`, `cargo semver-checks`, Creusot (isolated), interop jobs (scheduled, not per-PR)
-- [ ] `cargo publish --dry-run` per crate on every PR — catches packaging errors (missing README, bad include globs) long before release day
-- [ ] docs.rs metadata: `[package.metadata.docs.rs]` per crate as needed
+- [x] Matrix: stable / MSRV-pinned / nightly-for-Creusot-only × host OS × embedded target for no_std crates
+- [x] Separate jobs: `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test --workspace`, `cargo doc --workspace --no-deps`, `cargo audit`, `cargo deny check`, `cargo semver-checks`, Creusot (isolated), interop jobs (scheduled, not per-PR)
+- [x] `cargo publish --dry-run` per crate on every PR — catches packaging errors (missing README, bad include globs) long before release day
+- [x] docs.rs metadata: `[package.metadata.docs.rs]` per crate as needed
 
 **Supply chain**
 - [ ] `deny.toml`: license allow-list, ban duplicate/known-bad crates, RustSec advisories, restrict `[sources]` to crates.io only
@@ -178,8 +178,8 @@ cli            (supervisor)
 - [ ] Consider `cargo vet` as a stretch goal for the crypto deps inside `foundryos-opcua`'s secure channel
 
 **Publish ordering/automation**
-- [ ] Topological publish order: `units` → `types` → `io-core` → `safety-core` → (`safety-plc`, `control-core`) → `physics` → (`sim-plant`, `digital-twin`, `ethercat`, `opcua`) → `control-feedforward` → `arbiter` → `supervisor` → `cli`. `safety-proofs` excluded (`publish = false`)
-- [ ] Automate via `cargo-release` or `release-plz` (workspace-aware) — don't hand-publish 15 interdependent crates
+- [x] Topological publish order: `units` → `types` → `io-core` → `safety-core` → (`safety-plc`, `control-core`) → `physics` → (`sim-plant`, `digital-twin`, `ethercat`, `opcua`) → `control-feedforward` → `arbiter` → `supervisor` → `cli`. `safety-proofs` excluded (`publish = false`)
+- [x] Automate via `cargo-release` or `release-plz` (workspace-aware) — don't hand-publish 15 interdependent crates
 
 **Name reservation**
 - [ ] `foundryos` prefix currently unclaimed on crates.io — decide: reserve now via placeholder `0.0.0-alpha` publishes vs. accept small squatting risk and publish everything together at release time

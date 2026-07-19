@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-units"
 version.workspace = true
 edition.workspace = true
@@ -8,6 +8,8 @@ repository.workspace = true
 authors.workspace = true
 description = "SI unit newtypes (Pressure, Temperature, MassFlow, Voltage) with checked arithmetic for FoundryOS"
 readme = "README.md"
+keywords = ["si-units", "units", "embedded", "no-std"]
+categories = ["embedded", "no-std", "science"]
 
 [dependencies]
 serde = { workspace = true, optional = true }
@@ -15,3 +17,9 @@ serde = { workspace = true, optional = true }
 [features]
 default = ["serde"]
 serde = ["dep:serde"]
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

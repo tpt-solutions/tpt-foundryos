@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-opcua"
 version.workspace = true
 edition.workspace = true
@@ -8,6 +8,8 @@ repository.workspace = true
 authors.workspace = true
 description = "Native OPC-UA binary-TCP transport: secure channel, session mgmt, read/write/subscribe (client + server)"
 readme = "README.md"
+keywords = ["opcua", "industrial", "protocol"]
+categories = ["industrial", "network-programming"]
 
 [dependencies]
 foundryos-types = { workspace = true, features = ["serde"] }
@@ -17,3 +19,9 @@ hmac = "0.12"
 
 [dev-dependencies]
 proptest.workspace = true
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

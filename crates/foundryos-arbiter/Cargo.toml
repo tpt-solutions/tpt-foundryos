@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-arbiter"
 version.workspace = true
 edition.workspace = true
@@ -8,6 +8,8 @@ repository.workspace = true
 authors.workspace = true
 description = "Dev/sim-topology arbitration: control proposes -> safety evaluates -> approved writes reach IO"
 readme = "README.md"
+keywords = ["arbiter", "safety", "control"]
+categories = ["science", "embedded"]
 
 [dependencies]
 foundryos-units = { workspace = true, features = ["serde"] }
@@ -19,3 +21,9 @@ foundryos-io-core = { workspace = true, features = ["serde"] }
 [dev-dependencies]
 foundryos-sim-plant.workspace = true
 proptest.workspace = true
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

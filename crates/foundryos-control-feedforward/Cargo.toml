@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-control-feedforward"
 version.workspace = true
 edition.workspace = true
@@ -8,6 +8,8 @@ repository.workspace = true
 authors.workspace = true
 description = "Feed-forward controller using digital-twin forecasts to preempt thermal spikes"
 readme = "README.md"
+keywords = ["control", "feed-forward", "predictive"]
+categories = ["science", "simulation"]
 
 [dependencies]
 foundryos-units.workspace = true
@@ -15,3 +17,9 @@ foundryos-types.workspace = true
 foundryos-control-core.workspace = true
 foundryos-digital-twin.workspace = true
 foundryos-physics.workspace = true
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

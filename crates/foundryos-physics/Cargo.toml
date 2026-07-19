@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-physics"
 version.workspace = true
 edition.workspace = true
@@ -8,7 +8,18 @@ repository.workspace = true
 authors.workspace = true
 description = "Pure thermodynamics/reaction-kinetics model of molten regolith electrolysis for FoundryOS"
 readme = "README.md"
+keywords = ["thermodynamics", "simulation", "physics"]
+categories = ["science", "simulation"]
 
 [dependencies]
 foundryos-units = { workspace = true, features = ["serde"] }
 foundryos-types = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+criterion = "0.5"
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

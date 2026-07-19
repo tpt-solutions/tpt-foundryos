@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-sim-plant"
 version.workspace = true
 edition.workspace = true
@@ -8,6 +8,8 @@ repository.workspace = true
 authors.workspace = true
 description = "Permanent production-quality simulated hardware backend implementing io-core, driven by physics, with fault injection"
 readme = "README.md"
+keywords = ["simulation", "plant", "digital-twin"]
+categories = ["simulation", "science"]
 
 [dependencies]
 foundryos-units = { workspace = true, features = ["serde"] }
@@ -17,3 +19,10 @@ foundryos-physics.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+foundryos-io-core = { workspace = true, features = ["serde"] }
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

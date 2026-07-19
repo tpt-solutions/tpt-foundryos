@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-ethercat"
 version.workspace = true
 edition.workspace = true
@@ -8,7 +8,18 @@ repository.workspace = true
 authors.workspace = true
 description = "Native EtherCAT master: frame construction, PDO cyclic exchange, SDO mailbox, slave state machine"
 readme = "README.md"
+keywords = ["ethercat", "fieldbus", "industrial"]
+categories = ["industrial", "network-programming", "embedded"]
 
 [dependencies]
 foundryos-types = { workspace = true, features = ["serde"] }
 foundryos-units = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+criterion = "0.5"
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

@@ -1,0 +1,24 @@
+[package]
+name = "foundryos-ethercat-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+foundryos-ethercat = { path = ".." }
+
+[[bin]]
+name = "decode_datagram"
+path = "fuzz_targets/decode_datagram.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "slave_exchange"
+path = "fuzz_targets/slave_exchange.rs"
+test = false
+doc = false

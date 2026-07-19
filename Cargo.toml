@@ -18,6 +18,8 @@ members = [
 ]
 exclude = [
     "crates/foundryos-safety-proofs",
+    "crates/foundryos-ethercat/fuzz",
+    "crates/foundryos-opcua/fuzz",
 ]
 
 [workspace.package]

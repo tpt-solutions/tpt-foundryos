@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "foundryos-safety-plc"
 version.workspace = true
 edition.workspace = true
@@ -8,9 +8,17 @@ repository.workspace = true
 authors.workspace = true
 description = "Embedded runtime harness for foundryos-safety-core: cyclic executor, watchdog glue, hardware IO trait impls"
 readme = "README.md"
+keywords = ["safety", "plc", "embedded", "no-std"]
+categories = ["embedded", "no-std", "hardware-support"]
 
 [dependencies]
 foundryos-units = { workspace = true, default-features = false }
 foundryos-types = { workspace = true, default-features = false }
 foundryos-safety-core = { workspace = true, default-features = false }
 foundryos-io-core = { workspace = true, default-features = false }
+
+
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
