@@ -2,13 +2,13 @@
 //! Transport-agnostic IO trait boundary (`IoSource` / `IoSink` / `Subscribe`) that
 //! both the simulated and real hardware backends implement.
 //!
-//! `#![no_std]`, no `alloc`. The `std` feature only enables `std::error::Error`
-//! impls for the error type.
+//! `#![no_std]`, no `alloc`. The `serde` feature (on by default for `std` targets)
+//! enables (de)serialization of [`Sample`] and [`TagId`] for wire/HMI transport.
+
+use foundryos_types::TagId;
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
-
-use foundryos_types::{Error as FoError, TagId};
 
 /// IO-level errors. Plain `no_std` enum; `Display` implemented by hand.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,8 +36,9 @@ impl core::fmt::Display for IoError {
 
 impl core::error::Error for IoError {}
 
-/// A typed process reading from the plant.
+/// A typed process sample read from, or written to, the plant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum Sample {
     Pressure(foundryos_units::Pressure),
     Temperature(foundryos_units::Temperature),
@@ -45,10 +46,52 @@ pub enum Sample {
     Voltage(foundryos_units::Voltage),
 }
 
-/// Read-side of the IO boundary: poll or subscribe to plant samples.
+impl Sample {
+    /// Which quantity kind this sample carries.
+    #[inline]
+    pub const fn kind(&self) -> TagKind {
+        match self {
+            Sample::Pressure(_) => TagKind::Pressure,
+            Sample::Temperature(_) => TagKind::Temperature,
+            Sample::MassFlow(_) => TagKind::MassFlow,
+            Sample::Voltage(_) => TagKind::Voltage,
+        }
+    }
+
+    /// Coerce this sample into the type expected by `kind`, if compatible.
+    #[inline]
+    pub fn matches_kind(&self, kind: TagKind) -> bool {
+        self.kind() == kind
+    }
+}
+
+/// The kind of quantity a tag carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub enum TagKind {
+    Pressure,
+    Temperature,
+    MassFlow,
+    Voltage,
+}
+
+/// Metadata describing a plant I/O tag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct TagInfo {
+    pub id: TagId,
+    pub kind: TagKind,
+    /// `true` if the tag is an actuator (writable); `false` if read-only sensor.
+    pub writable: bool,
+}
+
+/// Read-side of the IO boundary: poll plant samples.
 pub trait IoSource {
     /// Read the latest sample for `tag`, if available.
     fn read(&self, tag: TagId) -> Result<Sample, IoError>;
+
+    /// Enumerate the tags this backend exposes.
+    fn tags(&self) -> &[TagInfo];
 }
 
 /// Write-side of the IO boundary: push actuator commands to the plant.
@@ -59,15 +102,11 @@ pub trait IoSink {
 
 /// Subscription side: register interest in a tag for push notifications.
 pub trait Subscribe {
-    /// Subscribe to changes on `tag`. Returns `Err` if unsupported or unknown.
+    /// Subscribe to changes on `tag`. Returns [`IoError::UnknownTag`] if the tag is
+    /// absent or [`IoError::NotSupported`] if the backend cannot push.
     fn subscribe(&mut self, tag: TagId) -> Result<(), IoError>;
 }
 
-/// Convenience: fold a workspace `Error` into an `IoError` where appropriate.
-#[inline]
-pub fn from_fo_error(e: FoError) -> IoError {
-    match e {
-        FoError::UnknownTag => IoError::UnknownTag,
-        _ => IoError::Transport,
-    }
-}
+/// A backend that is both a source and a sink (the common plant case).
+pub trait IoBackend: IoSource + IoSink {}
+impl<T: IoSource + IoSink> IoBackend for T {}

@@ -25,6 +25,7 @@
 use foundryos_types::{
     OverrideDecision, ProposedCommand, SafetyVerdict, TagId, Timestamp,
 };
+use foundryos_io_core::Sample;
 use foundryos_units::{Pressure, Temperature};
 
 /// Errors produced by the safety machine's fallible operations.
@@ -324,6 +325,13 @@ impl SafetyMachine {
     /// [`OverrideDecision`] the actuator layer must honor. Internally advances the
     /// machine state and valve state.
     ///
+    /// `live` is the set of current process readings (each tagged by its source
+    /// [`TagId`]). Every reading is checked against the limit configured for its own
+    /// tag, so a dangerous *process* value (e.g. off-gas pressure) trips the machine
+    /// even though the proposed command targets a different actuator (e.g. cell
+    /// voltage). This is what realizes "hardware-level override authority": the Safety
+    /// Domain watches the plant, not just the command.
+    ///
     /// # Contract
     /// - If the machine is `Locked` or `Tripped`, the verdict is always
     ///   [`SafetyVerdict::Reject`] and the valve is [`ValveState::Locked`]/
@@ -333,8 +341,7 @@ impl SafetyMachine {
     pub fn evaluate(
         &mut self,
         proposed: &ProposedCommand,
-        sample_pressure: Pressure,
-        sample_temp: Temperature,
+        live: &[(TagId, Sample)],
         limits: &Limits,
     ) -> (SafetyVerdict, OverrideDecision) {
         // Hard override: locked/tripped reject everything and keep the valve safe.
@@ -351,32 +358,67 @@ impl SafetyMachine {
             return (SafetyVerdict::Reject, OverrideDecision::Lock);
         }
 
+        // 1) Check every live process reading against its own tag's limit. A breach on
+        //    any tag trips the machine on that tag — this is what realizes hardware-level
+        //    override authority: the Safety Domain watches the plant, not just the command.
+        for (tag, sample) in live {
+            let limit = match limits.get(*tag) {
+                Some(l) => l,
+                None => continue, // no envelope defined for this tag: not safety-relevant
+            };
+            // Only check the quantity this sample actually carries; a Pressure reading
+            // must not be judged against the temperature bound and vice versa.
+            let breach = match sample {
+                Sample::Pressure(p) => !limit.pressure_ok(*p),
+                Sample::Temperature(t) => !limit.temp_ok(*t),
+                Sample::MassFlow(_) | Sample::Voltage(_) => false,
+            };
+            if breach {
+                self.state = SafetyState::Tripped(*tag);
+                self.valve = ValveState::Closed;
+                return (SafetyVerdict::Reject, OverrideDecision::Lock);
+            }
+        }
+
+        // 2) Check the proposed command's values against the proposed tag's limit.
         let limit = match limits.get(proposed.tag) {
             Some(l) => l,
             None => {
-                // Unknown tag: conservative reject, do not move actuator.
+                // Unknown command tag with no envelope: conservative reject.
                 return (SafetyVerdict::Reject, OverrideDecision::Lock);
             }
         };
-
-        // Check the proposed *post-command* state if a value is supplied, else the
-        // current sample. Either way we must not exceed limits.
-        let prop_pressure = proposed.pressure.unwrap_or(sample_pressure);
-        let prop_temp = proposed.temperature.unwrap_or(sample_temp);
-
-        let p_ok = limit.pressure_ok(prop_pressure);
-        let t_ok = limit.temp_ok(prop_temp);
-
-        if !p_ok || !t_ok {
+        let prop_pressure = proposed.pressure.unwrap_or(Pressure::from_pa(0));
+        let prop_temp = proposed.temperature.unwrap_or(Temperature::from_kelvin(0));
+        if !limit.pressure_ok(prop_pressure) || !limit.temp_ok(prop_temp) {
             self.state = SafetyState::Tripped(proposed.tag);
             self.valve = ValveState::Closed;
             return (SafetyVerdict::Reject, OverrideDecision::Lock);
         }
 
-        // Proximity check: if within 10% of either bound, escalate to Warning but still
-        // approve (control may continue with awareness). Monotonic: a tighter margin
-        // can only raise severity, never lower it.
-        let warn = Self::near_bound(limit, prop_pressure, prop_temp);
+        // 3) Proximity check (monotonic severity): escalate to Warning if any relevant
+        //    value lies within 10% of a bound.
+        let mut warn = Self::near_bound(limit, prop_pressure, prop_temp);
+        for (tag, sample) in live {
+            if let Some(l) = limits.get(*tag) {
+                let near = match sample {
+                    Sample::Pressure(p) => Self::within_frac(
+                        p.as_raw(),
+                        l.min_pressure.as_raw(),
+                        l.max_pressure.as_raw(),
+                        10,
+                    ),
+                    Sample::Temperature(t) => Self::within_frac(
+                        t.as_raw(),
+                        l.min_temp.as_raw(),
+                        l.max_temp.as_raw(),
+                        10,
+                    ),
+                    Sample::MassFlow(_) | Sample::Voltage(_) => false,
+                };
+                warn = warn || near;
+            }
+        }
         if warn {
             self.state = SafetyState::Warning;
         } else {
@@ -444,15 +486,19 @@ mod tests {
         }
     }
 
+    /// Build the `live` slice the safety machine evaluates against from a pressure and
+    /// temperature reading on tag 1 (matching `propose`'s tag).
+    fn live(p: i64, t: i64) -> [(TagId, Sample); 2] {
+        [
+            (TagId(1), Sample::Pressure(Pressure::from_kpa(p))),
+            (TagId(1), Sample::Temperature(Temperature::from_kelvin(t))),
+        ]
+    }
+
     #[test]
     fn nominal_approves() {
         let mut m = SafetyMachine::new();
-        let (v, d) = m.evaluate(
-            &propose(Some(300), Some(800)),
-            Pressure::from_kpa(300),
-            Temperature::from_kelvin(800),
-            &limits(),
-        );
+        let (v, d) = m.evaluate(&propose(Some(300), Some(800)), &live(300, 800), &limits());
         assert_eq!(v, SafetyVerdict::Approve);
         assert_eq!(d, OverrideDecision::Allow);
         assert_eq!(m.valve_state(), ValveState::Open);
@@ -461,12 +507,7 @@ mod tests {
     #[test]
     fn overpressure_trips_and_locks_valve() {
         let mut m = SafetyMachine::new();
-        let (v, d) = m.evaluate(
-            &propose(Some(600), Some(800)),
-            Pressure::from_kpa(600),
-            Temperature::from_kelvin(800),
-            &limits(),
-        );
+        let (v, d) = m.evaluate(&propose(Some(600), Some(800)), &live(600, 800), &limits());
         assert_eq!(v, SafetyVerdict::Reject);
         assert_eq!(d, OverrideDecision::Lock);
         assert_eq!(m.state(), SafetyState::Tripped(TagId(1)));
@@ -476,19 +517,9 @@ mod tests {
     #[test]
     fn valve_never_open_while_tripped() {
         let mut m = SafetyMachine::new();
-        m.evaluate(
-            &propose(Some(600), Some(800)),
-            Pressure::from_kpa(600),
-            Temperature::from_kelvin(800),
-            &limits(),
-        );
+        m.evaluate(&propose(Some(600), Some(800)), &live(600, 800), &limits());
         // Further commands must keep the valve closed.
-        let (v, _) = m.evaluate(
-            &propose(Some(300), Some(800)),
-            Pressure::from_kpa(300),
-            Temperature::from_kelvin(800),
-            &limits(),
-        );
+        let (v, _) = m.evaluate(&propose(Some(300), Some(800)), &live(300, 800), &limits());
         assert_eq!(v, SafetyVerdict::Reject);
         assert_eq!(m.valve_state(), ValveState::Closed);
     }
@@ -498,12 +529,7 @@ mod tests {
         let mut m = SafetyMachine::new();
         m.lock();
         assert_eq!(m.valve_state(), ValveState::Locked);
-        let (v, d) = m.evaluate(
-            &propose(Some(300), Some(800)),
-            Pressure::from_kpa(300),
-            Temperature::from_kelvin(800),
-            &limits(),
-        );
+        let (v, d) = m.evaluate(&propose(Some(300), Some(800)), &live(300, 800), &limits());
         assert_eq!(v, SafetyVerdict::Reject);
         assert_eq!(d, OverrideDecision::Lock);
     }
@@ -511,12 +537,7 @@ mod tests {
     #[test]
     fn trip_recovery_cycle() {
         let mut m = SafetyMachine::new();
-        m.evaluate(
-            &propose(Some(600), Some(800)),
-            Pressure::from_kpa(600),
-            Temperature::from_kelvin(800),
-            &limits(),
-        );
+        m.evaluate(&propose(Some(600), Some(800)), &live(600, 800), &limits());
         assert!(matches!(m.state(), SafetyState::Tripped(_)));
         m.manual_reset();
         assert_eq!(m.state(), SafetyState::ManualReset);
@@ -537,16 +558,11 @@ mod tests {
     #[test]
     fn unknown_tag_rejected() {
         let mut m = SafetyMachine::new();
-        let (v, _d) = m.evaluate(
-            &propose(Some(300), Some(800)),
-            Pressure::from_kpa(300),
-            Temperature::from_kelvin(800),
-            &limits(),
-        );
+        let (v, _d) = m.evaluate(&propose(Some(300), Some(800)), &live(300, 800), &limits());
         // Tag 1 is known; use unknown tag 99 by mutating.
         let mut cmd = propose(Some(300), Some(800));
         cmd.tag = TagId(99);
-        let (v2, _) = m.evaluate(&cmd, Pressure::from_kpa(300), Temperature::from_kelvin(800), &limits());
+        let (v2, _) = m.evaluate(&cmd, &live(300, 800), &limits());
         assert_eq!(v, SafetyVerdict::Approve);
         assert_eq!(v2, SafetyVerdict::Reject);
     }

@@ -12,6 +12,7 @@ readme = "README.md"
 [dependencies]
 foundryos-units = { workspace = true, default-features = false }
 foundryos-types = { workspace = true, default-features = false }
+foundryos-io-core = { workspace = true, default-features = false }
 
 [dev-dependencies]
 proptest.workspace = true

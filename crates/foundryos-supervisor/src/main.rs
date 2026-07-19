@@ -1,5 +1,29 @@
+//! `foundryos-supervisor` entry point (v0).
+//!
+//! Runs the in-process supervisor against the permanent simulated plant backend for a
+//! fixed number of control cycles and reports the outcome. This is the first fully
+//! runnable, testable milestone.
+
+use foundryos_control_core::Setpoint;
+use foundryos_supervisor::Supervisor;
+
 fn main() {
-    // Phase 2 (v0) supervisor entry point landing here.
-    eprintln!("foundryos-supervisor: not yet implemented");
-    std::process::exit(1);
+    let setpoint = Setpoint::default();
+    let mut sup = Supervisor::new(setpoint);
+
+    const CYCLES: u64 = 1_000;
+    let approved = sup.run(CYCLES);
+
+    println!(
+        "foundryos-supervisor v0: ran {} cycles, {} approved, {} vetoed/locked",
+        sup.cycles(),
+        approved,
+        CYCLES - approved
+    );
+    println!("final safety state: {:?}", sup.safety_state());
+
+    if approved == 0 {
+        eprintln!("warning: no commands were approved; check plant/safety wiring");
+        std::process::exit(1);
+    }
 }

@@ -31,6 +31,13 @@ fn cmd(p: i64, t: i64) -> ProposedCommand {
     }
 }
 
+fn live(p: i64, t: i64) -> [(TagId, foundryos_io_core::Sample); 2] {
+    [
+        (TagId(1), foundryos_io_core::Sample::Pressure(Pressure::from_kpa(p))),
+        (TagId(1), foundryos_io_core::Sample::Temperature(Temperature::from_kelvin(t))),
+    ]
+}
+
 proptest! {
     /// Invariant 1 (valve-lock): once the machine enters `Locked` or `Tripped`, the
     /// valve is never `Open` on any subsequent `evaluate`.
@@ -41,10 +48,10 @@ proptest! {
         p3 in 0i64..2000, t3 in 0i64..3000,
     ) {
         let mut m = SafetyMachine::new();
-        m.evaluate(&cmd(p1, t1), Pressure::from_kpa(p1), Temperature::from_kelvin(t1), &limits());
-        m.evaluate(&cmd(p2, t2), Pressure::from_kpa(p2), Temperature::from_kelvin(t2), &limits());
+        m.evaluate(&cmd(p1, t1), &live(p1, t1), &limits());
+        m.evaluate(&cmd(p2, t2), &live(p2, t2), &limits());
         if matches!(m.state(), SafetyState::Locked | SafetyState::Tripped(_)) {
-            let _ = m.evaluate(&cmd(p3, t3), Pressure::from_kpa(p3), Temperature::from_kelvin(t3), &limits());
+            let _ = m.evaluate(&cmd(p3, t3), &live(p3, t3), &limits());
             prop_assert_ne!(m.valve_state(), ValveState::Open);
         }
     }
@@ -56,10 +63,10 @@ proptest! {
     #[test]
     fn verdict_monotonic_in_pressure_margin(p in 500i64..2000) {
         let mut m = SafetyMachine::new();
-        let (v_in, _) = m.evaluate(&cmd(450, 800), Pressure::from_kpa(450), Temperature::from_kelvin(800), &limits());
+        let (v_in, _) = m.evaluate(&cmd(450, 800), &live(450, 800), &limits());
         // 450 is within [100,500] -> Approve. A larger p beyond 500 must not approve.
         let mut m2 = SafetyMachine::new();
-        let (v_out, _) = m2.evaluate(&cmd(p, 800), Pressure::from_kpa(p), Temperature::from_kelvin(800), &limits());
+        let (v_out, _) = m2.evaluate(&cmd(p, 800), &live(p, 800), &limits());
         if p > 500 {
             prop_assert_eq!(v_out, foundryos_types::SafetyVerdict::Reject);
         } else {
@@ -72,7 +79,7 @@ proptest! {
     #[test]
     fn interior_always_approved(p in 110i64..490, t in 310i64..1190) {
         let mut m = SafetyMachine::new();
-        let (v, d) = m.evaluate(&cmd(p, t), Pressure::from_kpa(p), Temperature::from_kelvin(t), &limits());
+        let (v, d) = m.evaluate(&cmd(p, t), &live(p, t), &limits());
         prop_assert_eq!(v, foundryos_types::SafetyVerdict::Approve);
         prop_assert_eq!(d, foundryos_types::OverrideDecision::Allow);
         prop_assert_eq!(m.valve_state(), ValveState::Open);
