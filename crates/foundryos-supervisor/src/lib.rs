@@ -1,12 +1,13 @@
 //! Composition root for FoundryOS: wires arbiter + control + safety + twin + IO
 //! backends into a running process, and hosts the OPC-UA server.
 //!
-//! The `v0` supervisor runs entirely in-process against the permanent simulated plant
-//! backend, exercising the control → safety → IO arbitration loop. Later phases add
-//! the digital twin, feed-forward control, and real/protocol IO backends.
+//! The `v0`/`v1` supervisor runs entirely in-process against the permanent simulated
+//! plant backend, exercising the control → safety → IO arbitration loop with a
+//! digital-twin-driven feed-forward controller.
 
 use foundryos_arbiter::{Arbiter, Arbitration, TagMap};
-use foundryos_control_core::{Controller, PidController, Setpoint};
+use foundryos_control_core::Setpoint;
+use foundryos_control_feedforward::FeedForwardController;
 use foundryos_safety_core::{Limit, Limits};
 use foundryos_sim_plant::{tags as sim_tags, SimPlant};
 
@@ -33,13 +34,15 @@ pub fn default_limits() -> Limits {
     l
 }
 
-/// The supervisor runtime: owns the plant, arbiter, and controller, and runs the
-/// cyclic control loop.
+/// The supervisor runtime: owns the plant, arbiter, and feed-forward controller, and
+/// runs the cyclic control loop with a continuously-updated digital twin.
 pub struct Supervisor {
     arbiter: Arbiter<SimPlant>,
-    controller: PidController,
+    controller: FeedForwardController,
     setpoint: Setpoint,
     cycles: u64,
+    last_voltage: foundryos_units::Voltage,
+    last_coolant: foundryos_units::MassFlow,
 }
 
 impl Supervisor {
@@ -58,9 +61,11 @@ impl Supervisor {
         );
         Self {
             arbiter,
-            controller: PidController::new(),
+            controller: FeedForwardController::new(),
             setpoint,
             cycles: 0,
+            last_voltage: foundryos_units::Voltage::from_milli_volt(0),
+            last_coolant: foundryos_units::MassFlow::from_kg_per_s(0, 0),
         }
     }
 
@@ -69,12 +74,16 @@ impl Supervisor {
         &self.setpoint
     }
 
-    /// Run one control cycle: read telemetry, run the controller, arbitrate, advance
-    /// the plant physics. Returns the arbitration outcome.
+    /// Run one control cycle: read telemetry, run the feed-forward controller (which
+    /// updates its twin), arbitrate, advance the plant physics. Returns the outcome.
     pub fn cycle(&mut self) -> Arbitration {
         let temp = self.arbiter.read_temp().unwrap_or(foundryos_units::Temperature::from_kelvin(0));
-        let out = self.controller.step(temp, &self.setpoint);
+        let out = self.controller.control(temp, &self.setpoint);
+        // Keep the controller's twin tracking reality.
+        self.controller.observe(out.voltage, out.coolant);
         let outcome = self.arbiter.apply(&out, &self.setpoint);
+        self.last_voltage = out.voltage;
+        self.last_coolant = out.coolant;
         // Advance the simulated plant one step to reflect the new actuator command.
         self.arbiter.backend_mut().tick();
         self.cycles += 1;
@@ -120,5 +129,16 @@ impl Supervisor {
     /// Complete the reset back to Nominal.
     pub fn arbiter_reset(&mut self) {
         self.arbiter.reset();
+    }
+
+    /// Resync the controller twin to the live plant state (e.g. after recovery).
+    pub fn resync_twin(&mut self) {
+        let state = *self.arbiter.backend_mut().reactor_state();
+        self.controller.resync(state);
+    }
+
+    /// Last applied actuator values (for telemetry/logging).
+    pub fn last_command(&self) -> (foundryos_units::Voltage, foundryos_units::MassFlow) {
+        (self.last_voltage, self.last_coolant)
     }
 }

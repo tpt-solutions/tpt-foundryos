@@ -114,6 +114,12 @@ impl MassFlow {
         };
         Self(scaled * factor)
     }
+
+    /// Construct from micro-kg/s (integer, full resolution).
+    #[inline]
+    pub const fn from_micro_kg_per_s(micro: i64) -> Self {
+        Self(micro)
+    }
 }
 
 #[cfg(test)]

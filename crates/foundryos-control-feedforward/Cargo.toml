@@ -14,3 +14,4 @@ foundryos-units.workspace = true
 foundryos-types.workspace = true
 foundryos-control-core.workspace = true
 foundryos-digital-twin.workspace = true
+foundryos-physics.workspace = true
