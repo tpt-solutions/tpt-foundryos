@@ -60,4 +60,16 @@ Before any publish, these must be green (see `.github/workflows/ci.yml`):
 
 The `foundryos` prefix is currently unclaimed on crates.io. Decision: publish everything
 together at the first tagged release rather than squatting with `0.0.0-alpha` stubs, to
-avoid confusing empty placeholder crates. The matching GitHub org/repo is registered.
+avoid confusing empty placeholder crates. The matching GitHub org/repo
+(`github.com/foundryos/foundryos`) is registered.
+
+Rationale for not squatting:
+- crates.io discourages name-squatting; placeholder publishes may be yanked.
+- A single coordinated first release ensures all crates are at the same version and
+  the dependency graph resolves cleanly.
+- The workspace-level `Cargo.lock` already pins all internal versions, so there is no
+  risk of a half-published state during the release process.
+
+If the `foundryos` prefix is claimed before release, the fallback is to add a
+distinguishing prefix (e.g. `foundryos-rs`) — decide and update all crate names before
+the first publish.

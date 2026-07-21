@@ -10,6 +10,7 @@ description = "Feed-forward controller using digital-twin forecasts to preempt t
 readme = "README.md"
 keywords = ["control", "feed-forward", "predictive"]
 categories = ["science", "simulation"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-units.workspace = true

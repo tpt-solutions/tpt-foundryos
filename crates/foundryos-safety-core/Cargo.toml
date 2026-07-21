@@ -10,6 +10,7 @@ description = "Formally-verifiable safety state machine (limit checks, valve loc
 readme = "README.md"
 keywords = ["safety", "state-machine", "no-std", "formal-verification"]
 categories = ["embedded", "no-std", "science"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-units = { workspace = true, default-features = false }

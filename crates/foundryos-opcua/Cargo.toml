@@ -10,6 +10,7 @@ description = "Native OPC-UA binary-TCP transport: secure channel, session mgmt,
 readme = "README.md"
 keywords = ["opcua", "industrial", "protocol"]
 categories = ["industrial", "network-programming"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-types = { workspace = true, features = ["serde"] }

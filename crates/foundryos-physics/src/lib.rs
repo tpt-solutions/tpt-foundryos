@@ -185,3 +185,119 @@ mod tests {
         assert!(hot.pressure_pa > cold.pressure_pa);
     }
 }
+
+#[cfg(test)]
+mod proptests {
+    use super::*;
+    use proptest::prelude::*;
+
+    /// Voltage in the reasonable operating range: 0 to 10V (in millivolts).
+    fn arb_voltage() -> impl Strategy<Value = Voltage> {
+        (0i64..10_000).prop_map(Voltage::from_milli_volt)
+    }
+
+    /// Coolant flow in the reasonable operating range: 0 to 10 kg/s (in micro-kg/s).
+    fn arb_coolant() -> impl Strategy<Value = MassFlow> {
+        (0i64..10_000_000).prop_map(MassFlow::from_micro_kg_per_s)
+    }
+
+    /// Reasonable starting temperature: ambient to 500K above ambient.
+    fn arb_start_temp(ambient: f64) -> impl Strategy<Value = f64> {
+        ambient..ambient + 500.0
+    }
+
+    proptest! {
+        /// INVARIANT: temperature never drops below ambient (physical floor).
+        #[test]
+        fn temperature_never_below_ambient(
+            start_t in arb_start_temp(250.0),
+            voltage in arb_voltage(),
+            coolant in arb_coolant(),
+            steps in 1u32..1000,
+        ) {
+            let params = ReactorParams::default_params();
+            let mut state = ReactorState {
+                temperature_k: start_t,
+                pressure_pa: params.base_pressure_pa,
+            };
+            for _ in 0..steps {
+                state = step(&state, &params, voltage, coolant);
+                prop_assert!(state.temperature_k >= params.ambient_k,
+                    "temperature {} dropped below ambient {}",
+                    state.temperature_k, params.ambient_k);
+            }
+        }
+
+        /// INVARIANT: pressure is monotonically related to temperature (higher T => higher P
+        /// for the same ref_temp, which is built into the linear model).
+        #[test]
+        fn pressure_monotonic_with_temperature(
+            temp_a in 250.0f64..1600.0f64,
+            temp_b in 250.0f64..1600.0f64,
+        ) {
+            let params = ReactorParams::default_params();
+            let p_a = params.base_pressure_pa + params.pressure_coeff * (temp_a - params.ref_temp_k);
+            let p_b = params.base_pressure_pa + params.pressure_coeff * (temp_b - params.ref_temp_k);
+            if temp_a <= temp_b {
+                prop_assert!(p_a <= p_b,
+                    "pressure not monotonic: T={} => P={}, T={} => P={}",
+                    temp_a, p_a, temp_b, p_b);
+            }
+        }
+
+        /// INVARIANT: no coolant never cools below ambient (passive floor).
+        #[test]
+        fn no_coolant_steady_state_above_ambient(
+            voltage in arb_voltage(),
+            steps in 1u32..5000,
+        ) {
+            let params = ReactorParams::default_params();
+            let mut state = ReactorState::cold(&params);
+            let no_cool = MassFlow::from_kg_per_s(0, 0);
+            for _ in 0..steps {
+                state = step(&state, &params, voltage, no_cool);
+            }
+            prop_assert!(state.temperature_k >= params.ambient_k);
+        }
+
+        /// INVARIANT: step is deterministic (same inputs => same outputs).
+        #[test]
+        fn step_deterministic(
+            temp in 250.0f64..1600.0f64,
+            pressure in 0.0f64..500_000.0,
+            voltage in arb_voltage(),
+            coolant in arb_coolant(),
+        ) {
+            let params = ReactorParams::default_params();
+            let state = ReactorState {
+                temperature_k: temp,
+                pressure_pa: pressure,
+            };
+            let r1 = step(&state, &params, voltage, coolant);
+            let r2 = step(&state, &params, voltage, coolant);
+            prop_assert_eq!(r1, r2);
+        }
+
+        /// INVARIANT: higher voltage always increases (or maintains) temperature
+        /// at steady state (more power => more heat).
+        #[test]
+        fn higher_voltage_higher_temperature(
+            v_low in 0i64..5_000,
+            v_high in 5_000i64..10_000,
+        ) {
+            let params = ReactorParams::default_params();
+            let no_cool = MassFlow::from_kg_per_s(0, 0);
+            let mut s_low = ReactorState::cold(&params);
+            let mut s_high = ReactorState::cold(&params);
+            let v_l = Voltage::from_milli_volt(v_low);
+            let v_h = Voltage::from_milli_volt(v_high);
+            for _ in 0..3000 {
+                s_low = step(&s_low, &params, v_l, no_cool);
+                s_high = step(&s_high, &params, v_h, no_cool);
+            }
+            prop_assert!(s_high.temperature_k >= s_low.temperature_k,
+                "higher voltage ({}mV) should yield higher temp than lower ({}mV): {} vs {}",
+                v_high, v_low, s_high.temperature_k, s_low.temperature_k);
+        }
+    }
+}

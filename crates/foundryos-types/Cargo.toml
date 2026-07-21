@@ -10,6 +10,7 @@ description = "Shared vocabulary (TagId, Timestamp, Error, command/verdict DTOs)
 readme = "README.md"
 keywords = ["safety", "control", "types", "no-std"]
 categories = ["embedded", "no-std"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-units = { workspace = true, default-features = false }

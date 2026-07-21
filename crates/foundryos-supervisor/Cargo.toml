@@ -10,6 +10,7 @@ description = "Composition root wiring arbiter+control+safety+twin+IO backends i
 readme = "README.md"
 keywords = ["supervisor", "process-control", "industrial"]
 categories = ["industrial", "science"]
+exclude = ["benches/", "fuzz/"]
 
 [[bin]]
 name = "foundryos-supervisor"

@@ -10,6 +10,7 @@ description = "Control-domain vocabulary, command/telemetry types, loop schedule
 readme = "README.md"
 keywords = ["control", "optimizer", "setpoint"]
 categories = ["science", "simulation"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-units = { workspace = true, features = ["serde"] }

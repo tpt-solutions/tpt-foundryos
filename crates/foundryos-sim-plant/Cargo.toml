@@ -10,6 +10,7 @@ description = "Permanent production-quality simulated hardware backend implement
 readme = "README.md"
 keywords = ["simulation", "plant", "digital-twin"]
 categories = ["simulation", "science"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-units = { workspace = true, features = ["serde"] }

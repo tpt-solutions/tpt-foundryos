@@ -10,6 +10,7 @@ description = "Native EtherCAT master: frame construction, PDO cyclic exchange, 
 readme = "README.md"
 keywords = ["ethercat", "fieldbus", "industrial"]
 categories = ["industrial", "network-programming", "embedded"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-types = { workspace = true, features = ["serde"] }

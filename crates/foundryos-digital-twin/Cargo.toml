@@ -10,6 +10,7 @@ description = "Continuous forward-prediction of plant state over foundryos-physi
 readme = "README.md"
 keywords = ["digital-twin", "prediction", "simulation"]
 categories = ["simulation", "science"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-units = { workspace = true, features = ["serde"] }

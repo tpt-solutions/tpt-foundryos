@@ -10,6 +10,7 @@ description = "Dev/sim-topology arbitration: control proposes -> safety evaluate
 readme = "README.md"
 keywords = ["arbiter", "safety", "control"]
 categories = ["science", "embedded"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-units = { workspace = true, features = ["serde"] }

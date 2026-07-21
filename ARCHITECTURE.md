@@ -62,3 +62,26 @@ Do **not** "simplify" the safety/control split back into a single process for a 
 plant. The separation is physically realized: `foundryos-safety-plc` runs on distinct
 hardware, and the only channel between domains is EtherCAT. The `arbiter` monolith is
 a development/CI convenience.
+
+## Real-time determinism (deployment concern)
+
+The FoundryOS library crates are designed for real-time use but do **not** themselves
+guarantee OS-level scheduling determinism. The following are deployment concerns that
+must be addressed outside the library:
+
+- **Cycle deadline**: `foundryos-safety-plc`'s cyclic executor assumes the underlying
+  OS/RTOS meets its scheduling deadline. On Linux, a PREEMPT_RT patched kernel or a
+  dedicated RTOS is required. On bare-metal (the production PLC target), the HAL
+  provides the timing guarantee.
+- **Jitter**: EtherCAT distributed-clock synchronization and OPC-UA publish intervals
+  are configured at deployment time, not by the library. The library provides the
+  primitives; the deployment configures the timing.
+- **Priority inversion**: The safety evaluation (`evaluate()`) must run at a higher
+  priority than the control loop. This is an OS scheduling policy, not a library
+  concern.
+- **Interrupt latency**: On embedded targets, the PLC's interrupt handler must meet the
+  EtherCAT frame deadline. This is a hardware/HAL concern.
+
+The library's `no_std` + `no_alloc` design for the safety domain makes it compatible
+with hard-real-time runtimes, but the actual scheduling guarantees are the deployment's
+responsibility.

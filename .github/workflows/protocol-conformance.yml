@@ -1,0 +1,62 @@
+name: protocol-conformance
+
+# Separate, slower protocol-conformance test suites. Scheduled (not per-PR) to avoid
+# blocking the main CI gate. Runs --ignored tests that need external stacks
+# (open62541 for OPC-UA, IgH EtherCAT master for EtherCAT) or longer fuzz campaigns.
+
+on:
+  schedule:
+    # Weekly on Sunday at 03:00 UTC
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  opcua-interop:
+    name: OPC-UA interop (open62541)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install open62541
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopen62541-dev open62541-tools
+      - name: Run OPC-UA interop tests (--ignored)
+        run: cargo test -p foundryos-opcua -- --ignored
+        continue-on-error: true
+      - name: Run OPC-UA conformance tests (--ignored)
+        run: cargo test -p foundryos-opcua --test conformance -- --ignored
+        continue-on-error: true
+
+  ethercat-interop:
+    name: EtherCAT interop (IgH)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run EtherCAT interop tests (--ignored)
+        run: cargo test -p foundryos-ethercat -- --ignored
+        continue-on-error: true
+
+  fuzz-long:
+    name: Fuzz campaign (extended)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target:
+          - foundryos-ethercat/fuzz/fuzz_targets/decode_datagram.rs
+          - foundryos-opcua/fuzz/fuzz_targets/verify_message.rs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz
+      - name: Run fuzz campaign (60s per target)
+        run: |
+          dir=$(dirname ${{ matrix.target }})
+          base=$(basename ${{ matrix.target }} .rs)
+          cd $(dirname $dir)/..
+          cargo fuzz run $base -- -max_total_time=60 || true

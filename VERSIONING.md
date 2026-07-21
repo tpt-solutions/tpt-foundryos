@@ -38,6 +38,22 @@ units → types → io-core → safety-core → (safety-plc, control-core)
 
 `foundryos-safety-proofs` is **never published** (`publish = false`).
 
+## MSRV bump policy
+
+When the minimum supported Rust version (MSRV) is bumped:
+
+- An MSRV bump is a **minor** version change, never a patch. Bumping from `0.x` to
+  `0.(x+1)` when the MSRV changes ensures downstream users on older toolchains are not
+  silently broken.
+- The MSRV is documented in `[workspace.package] rust-version` and enforced by a
+  dedicated CI job (`.github/workflows/ci.yml` → `msrv` job) that builds with the
+  exact pinned toolchain.
+- MSRV × `no_std` target intersection: the `no_std` CI job checks crates against
+  `thumbv7em-none-eabihf` using the MSRV toolchain to catch accidental use of APIs
+  unavailable on older stable releases.
+- Post-1.0: MSRV bumps remain a minor-version change per SemVer, documented in each
+  crate's `CHANGELOG.md` under `### Changed`.
+
 ## Yank vs re-release
 
 `cargo yank` does not remove a bad version from the world — existing lockfiles can still

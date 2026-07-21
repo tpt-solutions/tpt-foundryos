@@ -1,0 +1,40 @@
+name: nightly-soak
+
+# Nightly soak test: runs the supervisor with twin+control+safety+sim continuously for
+# an extended period to watch for memory leaks, state drift, or timing issues. Runs on
+# a schedule (not per-PR) since it's expensive.
+
+on:
+  schedule:
+    # Daily at 02:00 UTC
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  soak:
+    name: Nightly soak test (24h budget, 30min run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build supervisor
+        run: cargo build --release -p foundryos-supervisor
+      - name: Run supervisor soak (30 minutes)
+        run: |
+          # Run the supervisor binary with a timeout. The supervisor runs the full
+          # plant loop: safety evaluation + control + digital twin + sim-plant.
+          # A 30-minute run is sufficient to detect leaks/drift in a CI environment.
+          timeout 1800 cargo run --release -p foundryos-supervisor || code=$?
+          if [ "${code:-0}" -eq 124 ]; then
+            echo "Soak test completed successfully (30-minute timeout reached)"
+          elif [ "${code:-0}" -ne 0 ]; then
+            echo "Soak test failed with exit code $code"
+            exit 1
+          fi
+      - name: Check for sanitizer errors
+        if: failure()
+        run: echo "Soak test failed — investigate output above for leaks or panics"

@@ -1,6 +1,5 @@
 # cargo-deny configuration
-# Empty allowlists are intentional from day one: every dependency added from here on
-# is vetted immediately by CI. Fill in as the workspace grows.
+# Every dependency added from here on is vetted immediately by CI.
 
 [advisories]
 version = 2
@@ -9,6 +8,9 @@ ignore = []
 
 [licenses]
 version = 2
+# Permissive licenses only. GPL/AGPL and copyleft licenses are explicitly excluded
+# to protect the safety-critical codebase from viral licensing. This is enforced
+# by the absence of GPL-family licenses in the allow list.
 allow = [
     "MIT",
     "Apache-2.0",
@@ -18,10 +20,10 @@ allow = [
     "ISC",
     "Unicode-DFS-2016",
     "Zlib",
-    "MPL-2.0",
     "CC0-1.0",
     "Unlicense",
 ]
+# Reject any crate whose license cannot be identified with high confidence.
 confidence-threshold = 0.8
 
 [bans]
@@ -29,7 +31,16 @@ version = 2
 multiple-versions = "warn"
 wildcards = "deny"
 highlight = "all"
+# Deny known-bad or unmaintained crates that pose a supply-chain risk.
+deny = [
+    # Safety-critical: no legacy TLS, no unsafe crypto.
+    { name = "openssl", wrappers = ["openssl-sys"] },
+]
 
 [sources]
 version = 2
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Deny path dependencies in published crates (catches dev-only deps leaking into
+# the publish graph).
+unknown-registry = "deny"
+unknown-git = "deny"

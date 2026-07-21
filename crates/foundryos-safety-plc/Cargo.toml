@@ -10,6 +10,7 @@ description = "Embedded runtime harness for foundryos-safety-core: cyclic execut
 readme = "README.md"
 keywords = ["safety", "plc", "embedded", "no-std"]
 categories = ["embedded", "no-std", "hardware-support"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-units = { workspace = true, default-features = false }

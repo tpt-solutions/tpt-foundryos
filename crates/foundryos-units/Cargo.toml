@@ -10,6 +10,7 @@ description = "SI unit newtypes (Pressure, Temperature, MassFlow, Voltage) with 
 readme = "README.md"
 keywords = ["si-units", "units", "embedded", "no-std"]
 categories = ["embedded", "no-std", "science"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 serde = { workspace = true, optional = true }

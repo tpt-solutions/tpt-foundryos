@@ -10,6 +10,7 @@ description = "Transport-agnostic IO trait boundary (IoSource/IoSink/Subscribe) 
 readme = "README.md"
 keywords = ["io", "traits", "no-std"]
 categories = ["embedded", "no-std", "hardware-support"]
+exclude = ["benches/", "fuzz/"]
 
 [dependencies]
 foundryos-types = { workspace = true, default-features = false }

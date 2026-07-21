@@ -567,3 +567,184 @@ mod tests {
         assert_eq!(v2, SafetyVerdict::Reject);
     }
 }
+
+#[cfg(test)]
+mod proptests {
+    use super::*;
+    use proptest::prelude::*;
+
+    fn live(p: i64, t: i64) -> [(TagId, Sample); 2] {
+        [
+            (TagId(1), Sample::Pressure(Pressure::from_kpa(p))),
+            (TagId(1), Sample::Temperature(Temperature::from_kelvin(t))),
+        ]
+    }
+
+    prop_compose! {
+        fn arb_pressure()(raw in 0i64..1_000) -> Pressure {
+            Pressure::from_kpa(raw)
+        }
+    }
+
+    prop_compose! {
+        fn arb_temperature()(raw in 200i64..2_000) -> Temperature {
+            Temperature::from_kelvin(raw)
+        }
+    }
+
+    fn arb_limit() -> impl Strategy<Value = Limit> {
+        (arb_pressure(), arb_pressure(), arb_temperature(), arb_temperature()).prop_map(
+            |(a, b, c, d)| {
+                let (min_p, max_p) = if a <= b { (a, b) } else { (b, a) };
+                let (min_t, max_t) = if c <= d { (c, d) } else { (d, c) };
+                Limit {
+                    tag: TagId(1),
+                    min_pressure: min_p,
+                    max_pressure: max_p,
+                    min_temp: min_t,
+                    max_temp: max_t,
+                }
+            },
+        )
+    }
+
+    fn single_limit(limit: Limit) -> Limits {
+        let mut l = Limits::new();
+        l.add(limit).unwrap();
+        l
+    }
+
+    fn arb_proposed(tag: TagId) -> impl Strategy<Value = ProposedCommand> {
+        (
+            prop::option::of(arb_pressure()),
+            prop::option::of(arb_temperature()),
+        )
+            .prop_map(move |(p, t)| ProposedCommand {
+                tag,
+                pressure: p,
+                temperature: t,
+                flow: None,
+                voltage: None,
+            })
+    }
+
+    proptest! {
+        #[test]
+        fn valve_lock_invariant(
+            cmd in arb_proposed(TagId(1)),
+            limit in arb_limit(),
+            p in 0i64..1_000,
+            t in 200i64..2_000,
+        ) {
+            let mut m = SafetyMachine::new();
+            let l = single_limit(limit);
+            let lv = live(p, t);
+            let _ = m.evaluate(&cmd, &lv, &l);
+            match m.state() {
+                SafetyState::Locked | SafetyState::Tripped(_) => {
+                    prop_assert_ne!(m.valve_state(), ValveState::Open,
+                        "valve must not be Open in state {:?}", m.state());
+                }
+                _ => {}
+            }
+        }
+
+        #[test]
+        fn state_always_valid(
+            cmd in arb_proposed(TagId(1)),
+            limit in arb_limit(),
+            p in 0i64..1_000,
+            t in 200i64..2_000,
+        ) {
+            let mut m = SafetyMachine::new();
+            let l = single_limit(limit);
+            let lv = live(p, t);
+            let _ = m.evaluate(&cmd, &lv, &l);
+            prop_assert!(
+                matches!(m.state(),
+                    SafetyState::Nominal
+                    | SafetyState::Warning
+                    | SafetyState::Tripped(_)
+                    | SafetyState::Locked
+                    | SafetyState::ManualReset
+                ),
+                "machine in invalid state: {:?}", m.state()
+            );
+        }
+
+        #[test]
+        fn watchdog_never_accepts_stale(
+            timestamps in prop::collection::vec(0u64..1_000_000, 1..20),
+            timeout in 1u64..10_000,
+        ) {
+            let mut w = Watchdog::new(timeout);
+            for &ts in &timestamps {
+                let now = Timestamp(ts + 1);
+                let prev = w.last_accepted();
+                let result = w.observe(Timestamp(ts), now);
+                if let Some(p) = prev {
+                    if result.is_ok() {
+                        prop_assert!(ts > p.0,
+                            "accepted stale timestamp {} (prev={})", ts, p.0);
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn verdict_monotonic_in_pressure(
+            limit in arb_limit(),
+            p_wide in 0i64..1_000,
+            offset in 0i64..100,
+        ) {
+            let l = single_limit(limit);
+            let mid_p = (limit.min_pressure.as_kpa() + limit.max_pressure.as_kpa()) / 2;
+            let p_tight = if p_wide >= mid_p {
+                (p_wide + offset).min(limit.max_pressure.as_kpa())
+            } else {
+                p_wide.saturating_sub(offset).max(limit.min_pressure.as_kpa())
+            };
+
+            let mid_t = (limit.min_temp.as_kelvin() + limit.max_temp.as_kelvin()) / 2;
+
+            let cmd_wide = ProposedCommand {
+                tag: TagId(1),
+                pressure: Some(Pressure::from_kpa(p_wide)),
+                temperature: Some(Temperature::from_kelvin(mid_t)),
+                flow: None,
+                voltage: None,
+            };
+            let cmd_tight = ProposedCommand {
+                tag: TagId(1),
+                pressure: Some(Pressure::from_kpa(p_tight)),
+                temperature: Some(Temperature::from_kelvin(mid_t)),
+                flow: None,
+                voltage: None,
+            };
+
+            let lv = [
+                (TagId(1), Sample::Pressure(Pressure::from_kpa(p_wide))),
+                (TagId(1), Sample::Temperature(Temperature::from_kelvin(mid_t))),
+            ];
+
+            let mut m1 = SafetyMachine::new();
+            let (v1, _) = m1.evaluate(&cmd_wide, &lv, &l);
+
+            let lv_tight = [
+                (TagId(1), Sample::Pressure(Pressure::from_kpa(p_tight))),
+                (TagId(1), Sample::Temperature(Temperature::from_kelvin(mid_t))),
+            ];
+            let mut m2 = SafetyMachine::new();
+            let (v2, _) = m2.evaluate(&cmd_tight, &lv_tight, &l);
+
+            if v1 == SafetyVerdict::Approve
+                && p_tight >= limit.min_pressure.as_kpa()
+                && p_tight <= limit.max_pressure.as_kpa()
+            {
+                prop_assert_eq!(v2, SafetyVerdict::Approve,
+                    "monotonicity violated: wide={} approved but tight={} rejected",
+                    p_wide, p_tight);
+            }
+        }
+    }
+}
