@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "foundryos-opcua"
 version.workspace = true
 edition.workspace = true
@@ -16,7 +16,7 @@ exclude = ["benches/", "fuzz/"]
 foundryos-types = { workspace = true, features = ["serde"] }
 foundryos-units = { workspace = true, features = ["serde"] }
 sha2 = "0.10"
-hmac = "0.12"
+hmac = "0.13"
 tokio = { version = "1", features = ["net", "io-util", "rt", "sync", "macros", "time"], optional = true }
 tracing = { version = "0.1", optional = true }
 
