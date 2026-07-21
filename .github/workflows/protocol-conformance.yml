@@ -18,7 +18,7 @@ jobs:
     name: OPC-UA interop (open62541)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Install open62541
         run: |
@@ -40,7 +40,7 @@ jobs:
     name: EtherCAT interop (IgH)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Run EtherCAT interop tests (--ignored)
         run: cargo test -p foundryos-ethercat -- --ignored
@@ -55,7 +55,7 @@ jobs:
           - foundryos-ethercat/fuzz/fuzz_targets/decode_datagram.rs
           - foundryos-opcua/fuzz/fuzz_targets/verify_message.rs
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@nightly
       - name: Install cargo-fuzz
         run: cargo install cargo-fuzz
