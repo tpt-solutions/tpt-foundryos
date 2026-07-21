@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "foundryos-safety-core"
 version.workspace = true
 edition.workspace = true
@@ -19,7 +19,7 @@ foundryos-io-core = { workspace = true, default-features = false }
 
 [dev-dependencies]
 proptest.workspace = true
-criterion = "0.5"
+criterion = "0.8"
 
 
 
