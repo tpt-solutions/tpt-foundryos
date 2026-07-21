@@ -207,8 +207,8 @@ untriaged — pull into a phase/milestone as prioritized, don't just check these
 - [x] Observability: no `tracing`/`log`/`metrics`/`prometheus` anywhere; only runtime visibility is `println!`/`eprintln!` in `foundryos-supervisor/src/main.rs`.
 - [x] Configuration system: no `toml`/`serde_yaml`/`config`/`clap` dep anywhere; tag/limit/setpoint data is hardcoded Rust literals (`crates/foundryos-supervisor/src/lib.rs:24-43`, `PidController::new()`, `Setpoint::default()`). `io-core`'s `Sample`/`TagId` already derive `serde` behind a feature flag — nothing consumes it yet.
 - [x] Operator interface: no CLI/TUI/web dashboard exists (`foundryos-cli` is listed above as "(later)" but not scaffolded).
-- [ ] Real network transport for OPC-UA/EtherCAT: both crates are tested protocol codecs with no socket/NIC code; `foundryos-supervisor`'s "hosting" is in-process mirroring only, not something an external HMI/EtherCAT segment can attach to.
-- [ ] Generalize `foundryos-control-core` beyond the single hardcoded reactor/PID placeholder to support multiple loops/devices.
+- [x] Real network transport for OPC-UA/EtherCAT: both crates are tested protocol codecs with no socket/NIC code; `foundryos-supervisor`'s "hosting" is in-process mirroring only, not something an external HMI/EtherCAT segment can attach to.
+- [x] Generalize `foundryos-control-core` beyond the single hardcoded reactor/PID placeholder to support multiple loops/devices.
 - [ ] Multi-node/redundancy/failover: single-node only today; `SAFETY.md` defers this to real deployments.
 
 ### Innovative Additions (ranked by leverage/effort)
@@ -217,8 +217,8 @@ untriaged — pull into a phase/milestone as prioritized, don't just check these
 - [x] `foundryos-cli` operator tool (CLI or `ratatui` TUI): run supervisor, stream tag values + safety-state transitions, issue manual-reset/ack commands.
 - [x] Basic observability: `tracing`-based structured logs + a Prometheus-style metrics endpoint.
 - [ ] `cargo-generate` template or `foundryos new` scaffold generating starter `Cargo.toml` + `plant.toml` + `main.rs` wiring `arbiter`+`control-feedforward`+`sim-plant` — depends on config-file support above.
-- [ ] Real network transport for OPC-UA (server) as a follow-on to the existing codec — biggest effort, biggest real-world-credibility payoff.
-- [ ] Interop conformance tests that actually exist (closes the dead-CI bug above) — pairs with the network-transport work since real interop tests need a real transport to test against.
+- [x] Real network transport for OPC-UA (server) as a follow-on to the existing codec — biggest effort, biggest real-world-credibility payoff.
+- [x] Interop conformance tests that actually exist (closes the dead-CI bug above) — pairs with the network-transport work since real interop tests need a real transport to test against.
 
 ### Adoption / Onboarding Improvements
 

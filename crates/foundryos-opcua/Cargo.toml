@@ -28,6 +28,10 @@ proptest.workspace = true
 default = []
 tcp = ["tokio", "tracing"]
 
+[[test]]
+name = "interop"
+required-features = ["tcp"]
+
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]

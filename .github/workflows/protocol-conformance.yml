@@ -24,8 +24,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libopen62541-dev open62541-tools
-      - name: Run OPC-UA interop tests (--ignored)
-        run: cargo test -p foundryos-opcua -- --ignored
+      - name: Run OPC-UA self-conformance tests
+        run: cargo test -p foundryos-opcua --test interop -- --ignored
+        continue-on-error: true
+      - name: Run OPC-UA open62541 interop tests
+        run: |
+          # Start open62541 server in the background
+          open62541-server -p 4840 &
+          sleep 2
+          OPEN62541_ENDPOINT=127.0.0.1:4840 \
+            cargo test -p foundryos-opcua --test interop -- interop_open62541 --ignored
         continue-on-error: true
 
   ethercat-interop:
