@@ -20,6 +20,6 @@ foundryos-safety-core = { workspace = true }
 foundryos-io-core = { workspace = true, features = ["serde"] }
 foundryos-control-core = { workspace = true }
 serde = { version = "1", features = ["derive"] }
-toml = "0.8"
+toml = "1.1"
 
 [dev-dependencies]
