@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "foundryos-ethercat"
 version.workspace = true
 edition.workspace = true
@@ -17,7 +17,7 @@ foundryos-types = { workspace = true, features = ["serde"] }
 foundryos-units = { workspace = true, features = ["serde"] }
 
 [dev-dependencies]
-criterion = "0.5"
+criterion = "0.8"
 
 
 
