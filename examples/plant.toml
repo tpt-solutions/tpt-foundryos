@@ -1,0 +1,64 @@
+# FoundryOS — Example plant configuration
+#
+# This file defines the tags, safety limits, and control setpoint for a
+# simulated molten-regolith electrolysis reactor. Load it with:
+#
+#   let config = PlantConfig::from_toml(&std::fs::read_to_string("plant.toml").unwrap());
+
+# ---------------------------------------------------------------------------
+# Tags: what sensors and actuators exist in the plant.
+# ---------------------------------------------------------------------------
+
+[[tags]]
+id = 1
+kind = "Temperature"
+writable = false    # sensor — read-only
+
+[[tags]]
+id = 2
+kind = "Pressure"
+writable = false    # sensor — read-only
+
+[[tags]]
+id = 3
+kind = "Voltage"
+writable = true     # actuator — cell voltage
+
+[[tags]]
+id = 4
+kind = "MassFlow"
+writable = true     # actuator — coolant flow
+
+# ---------------------------------------------------------------------------
+# Limits: per-tag safety bounds. Units: kPa (pressure), Kelvin (temperature).
+# Commands that exceed these bounds are vetoed by the safety machine.
+# ---------------------------------------------------------------------------
+
+[[limits]]
+tag = 1
+min_pressure_kpa = 0
+max_pressure_kpa = 2000
+min_temp_k = 200
+max_temp_k = 2000
+
+[[limits]]
+tag = 2
+min_pressure_kpa = 50
+max_pressure_kpa = 900
+min_temp_k = 0
+max_temp_k = 2000
+
+# ---------------------------------------------------------------------------
+# Setpoint: the control domain's target operating point.
+# ---------------------------------------------------------------------------
+
+[setpoint]
+target_temp_k = 1200
+nominal_coolant_kg_s = 1.0
+
+# ---------------------------------------------------------------------------
+# Watchdog: how long a proposed command can be in-flight before it's stale.
+# ---------------------------------------------------------------------------
+
+[watchdog]
+timeout_ms = 5000

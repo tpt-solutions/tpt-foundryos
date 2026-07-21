@@ -14,7 +14,8 @@ members = [
     "crates/foundryos-arbiter",
     "crates/foundryos-ethercat",
     "crates/foundryos-opcua",
-    "crates/foundryos-supervisor",
+    "crates/foundryos-supervisor", "crates/foundryos-config",
+    "crates/foundryos-cli", "crates/foundryos-cli",
 ]
 exclude = [
     "crates/foundryos-safety-proofs",
@@ -48,6 +49,8 @@ foundryos-arbiter = { path = "crates/foundryos-arbiter", version = "0.1" }
 foundryos-ethercat = { path = "crates/foundryos-ethercat", version = "0.1" }
 foundryos-opcua = { path = "crates/foundryos-opcua", version = "0.1" }
 foundryos-supervisor = { path = "crates/foundryos-supervisor", version = "0.1" }
+foundryos-config = { path = "crates/foundryos-config", version = "0.1" }
+foundryos-cli = { path = "crates/foundryos-cli", version = "0.1" }
 
 serde = { version = "1", default-features = false, features = ["derive"] }
 thiserror = "1"

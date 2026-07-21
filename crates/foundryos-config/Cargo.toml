@@ -1,0 +1,25 @@
+[package]
+name = "foundryos-config"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+repository.workspace = true
+authors.workspace = true
+homepage.workspace = true
+description = "TOML configuration for FoundryOS tag definitions, safety limits, and control setpoints"
+readme = "README.md"
+keywords = ["isru", "lunar", "safety", "config", "toml"]
+categories = ["config"]
+exclude = ["benches/", "fuzz/"]
+
+[dependencies]
+foundryos-units = { workspace = true }
+foundryos-types = { workspace = true, features = ["serde"] }
+foundryos-safety-core = { workspace = true }
+foundryos-io-core = { workspace = true, features = ["serde"] }
+foundryos-control-core = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+
+[dev-dependencies]

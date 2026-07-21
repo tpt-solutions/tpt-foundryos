@@ -43,5 +43,44 @@ Internal path dependencies are always written as
 - `proptest` property tests for safety invariants
   ("valve never Open while Locked", "verdict monotonic in pressure margin").
 - Scenario integration tests live in the `arbiter`/`supervisor` crates.
-- Slow protocol-conformance and interop tests are `#[ignore]`d or scheduled, not run
-  per-PR.
+- Protocol-conformance and interop tests run on a weekly schedule
+  (`.github/workflows/protocol-conformance.yml`), not per-PR. They require external
+  stacks (open62541, IgH EtherCAT master) and are gated behind `continue-on-error`.
+
+## Local tool install
+
+The CI gate runs a specific set of tools. Install them locally to catch issues before pushing:
+
+```sh
+# Core tooling (required for all contributors)
+cargo install just           # task runner — run `just ci` for the full CI gate
+cargo install cargo-deny     # license/advisory/ban checks
+cargo install cargo-audit    # RustSec vulnerability audit
+
+# Optional but recommended
+cargo install cargo-semver-checks   # catches accidental breaking changes
+cargo install cargo-fuzz            # for fuzz campaign development
+```
+
+### Creusot (proof authoring only)
+
+Formal verification uses a **pinned nightly** toolchain with Creusot. This is only
+needed if you are modifying `foundryos-safety-proofs` specs:
+
+```sh
+rustup toolchain install nightly-2026-07-21
+rustup component add --toolchain nightly-2026-07-21 mirai
+cargo +nightly-2026-07-21 install creusot-contracts
+```
+
+Proofs are validated in CI (`.github/workflows/creusot.yml`) and never block the
+stable-Rust build. See `SAFETY.md` for current proof status.
+
+### Running the full CI gate locally
+
+```sh
+just ci
+```
+
+This runs: `fmt`, `clippy`, `test --workspace`, `no-std-check`, `doc`, `deny`,
+`publish-check` — exactly mirroring what CI validates on every PR.

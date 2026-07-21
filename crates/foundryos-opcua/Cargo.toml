@@ -17,11 +17,16 @@ foundryos-types = { workspace = true, features = ["serde"] }
 foundryos-units = { workspace = true, features = ["serde"] }
 sha2 = "0.10"
 hmac = "0.12"
+tokio = { version = "1", features = ["net", "io-util", "rt", "sync", "macros", "time"], optional = true }
+tracing = { version = "0.1", optional = true }
 
 [dev-dependencies]
+tokio = { version = "1", features = ["net", "io-util", "rt-multi-thread", "macros", "time"] }
 proptest.workspace = true
 
-
+[features]
+default = []
+tcp = ["tokio", "tracing"]
 
 [package.metadata.docs.rs]
 all-features = true

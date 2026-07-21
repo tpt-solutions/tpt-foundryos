@@ -27,9 +27,6 @@ jobs:
       - name: Run OPC-UA interop tests (--ignored)
         run: cargo test -p foundryos-opcua -- --ignored
         continue-on-error: true
-      - name: Run OPC-UA conformance tests (--ignored)
-        run: cargo test -p foundryos-opcua --test conformance -- --ignored
-        continue-on-error: true
 
   ethercat-interop:
     name: EtherCAT interop (IgH)

@@ -1,5 +1,9 @@
 # TPT-FoundryOS
 
+[![CI](https://github.com/foundryos/foundryos/actions/workflows/ci.yml/badge.svg)](https://github.com/foundryos/foundryos/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](./LICENSE-MIT)
+[![MSRV](https://img.shields.io/badge/MSRV-1.81-orange.svg)](./rust-toolchain.toml)
+
 Autonomous ISRU chemical plant control: a safety-critical, fault-tolerant process
 control system for lunar regolith/ice-processing refineries.
 
@@ -18,6 +22,15 @@ invariant summary.
 
 ## Quickstart
 
+### Prerequisites
+
+- **Rust** 1.81+ (MSRV). Install via [rustup](https://rustup.rs/).
+- **Target** (for no_std crates): `rustup target add thumbv7em-none-eabihf`
+- **Optional**: `cargo-deny`, `cargo-audit`, `cargo-semver-checks`, `cargo-fuzz` for
+  development tooling (see `CONTRIBUTING.md` for install steps).
+
+### Build and test
+
 ```sh
 cargo build --workspace
 cargo test  --workspace
@@ -28,6 +41,34 @@ Run the in-process supervisor (simulated hardware backend) end-to-end:
 ```sh
 cargo run -p foundryos-supervisor
 ```
+
+Or use the CLI with a configuration file:
+
+```sh
+cargo run -p foundryos-cli -- --config examples/plant.toml run
+```
+
+### Hello world (zero-dependency safety check)
+
+```sh
+cargo run --example hello_safety
+```
+
+This runs a single `safety-core::evaluate()` call with hardcoded sensor values —
+no IO traits, no sim-plant, no twin. The simplest possible integration test.
+
+### Examples
+
+Each crate has runnable examples in its `examples/` directory:
+
+| Example | Crate | Description |
+|---|---|---|
+| `hello_safety` | `foundryos-safety-core` | Zero-dep safety evaluation |
+| `run_plant` | `foundryos-sim-plant` | Drive the simulated plant |
+| `veto` | `foundryos-arbiter` | Safety veto blocks a command |
+| `predict` | `foundryos-digital-twin` | Twin forecasts a trajectory |
+| `round_trip` | `foundryos-opcua` | Secure-channel sign+verify |
+| `loopback` | `foundryos-ethercat` | Software slave PDO exchange |
 
 ## Crate layout
 
@@ -46,7 +87,9 @@ cargo run -p foundryos-supervisor
 | `foundryos-arbiter` | Bridge | control→safety→IO arbitration |
 | `foundryos-ethercat` | Protocol | Native EtherCAT master |
 | `foundryos-opcua` | Protocol | Native OPC-UA binary transport |
+| `foundryos-config` | Tooling | TOML configuration for tags/limits/setpoints |
 | `foundryos-supervisor` | Composition | Running process + OPC-UA server host |
+| `foundryos-cli` | Tooling | Operator CLI for supervisor management |
 
 ## Maturity disclaimer
 

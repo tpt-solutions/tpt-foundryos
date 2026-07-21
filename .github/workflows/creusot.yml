@@ -28,4 +28,4 @@ jobs:
           rustup toolchain install ${{ env.CREUSOT_NIGHTLY }} --component rust-src
           cargo +${{ env.CREUSOT_NIGHTLY }} install creusot
       - name: Prove safety-core
-        run: cargo +${{ env.CREUSOT_NIGHTLY }} creusot --only-crate safety-proofs
+        run: cargo +${{ env.CREUSOT_NIGHTLY }} creusot --only-crate safety-proofs --features creusot

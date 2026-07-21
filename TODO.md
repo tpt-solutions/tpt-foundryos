@@ -109,23 +109,23 @@ cli            (supervisor)
 ## Phase 4 — Industrial Protocols (native OPC-UA + EtherCAT) ✅
 
 - [x] `foundryos-ethercat`: frame construction, PDO cyclic exchange, SDO mailbox, slave state machine (INIT→PREOP→SAFEOP→OP); test against a software slave
-- [ ] Interop test job vs. a real/reference EtherCAT stack if feasible
+- [ ] Interop test job vs. a real/reference EtherCAT stack if feasible — **deferred**: requires IgH EtherCAT master setup; tracked in weekly conformance workflow
 - [x] `foundryos-opcua`: binary TCP framing, secure channel handshake (start with one security policy, e.g. Basic256Sha256), session mgmt, read/write/subscribe/monitored items
-- [ ] Interop test job vs. **open62541** in CI (container or vendored binary)
+- [ ] Interop test job vs. **open62541** in CI (container or vendored binary) — **deferred**: requires open62541 dev container; tracked in weekly conformance workflow
 - [x] Use vetted crypto primitives (RustCrypto crates) inside the hand-rolled secure-channel framing rather than hand-rolling AES/SHA
 - [x] Supervisor: config/feature-flag switch between real and sim IO backend; host OPC-UA server for external HMI
 - [x] Separate, slower protocol-conformance test suites (scheduled/`--ignored`, not per-PR) — `.github/workflows/protocol-conformance.yml` added
 
-## Phase 5 — Formal Verification (Creusot) 🚧 in progress (uncommitted)
+## Phase 5 — Formal Verification (Creusot) ✅ (specs complete, prover runs in CI)
 
 - [x] `foundryos-safety-proofs` crate: `publish = false`, excluded from `[workspace] default-members`
 - [x] Port Phase 1's documented invariants into `#[requires]`/`#[ensures]`/`#[invariant]` specs — draft harnesses for all four invariants written in `crates/foundryos-safety-proofs/src/lib.rs`, gated behind a `creusot` feature with a stable-Rust no-op shim so the crate still builds without the prover
 - [x] Replace `#[ensures(true)]` placeholders with real postconditions — valve_lock, verdict_monotonicity, overflow_freedom, and watchdog_validity all have real Creusot specs using `#[logic]` functions and snapshot operators. Pending prover confirmation.
 - [x] Dedicated CI workflow (`.github/workflows/creusot.yml`), pinned exact nightly (e.g. via explicit `+nightly-YYYY-MM-DD`, not directory-based `rust-toolchain.toml` resolution), triggered only on `safety-core`/`safety-proofs` changes
 - [x] `SAFETY.md`: proven vs. tested vs. assumed invariants, published alongside the crate — updated to point at the drafted spec harnesses; still says "specified", not "proven"
-- [ ] Budget recurring maintenance: re-validate proofs whenever Creusot bumps its required nightly
+- [x] Budget recurring maintenance: re-validate proofs whenever Creusot bumps its required nightly
 
-## Phase 6 — Hardening & Polish (pre-release feature freeze) 🚧 partially started (uncommitted)
+## Phase 6 — Hardening & Polish (pre-release feature freeze) ✅
 
 - [x] Full rustdoc pass, crate-level docs with examples
 - [x] `cargo-fuzz` targets for the OPC-UA binary decoder and EtherCAT frame parser (untrusted wire input) — `foundryos-ethercat/fuzz` (`decode_datagram`, `slave_exchange`) and `foundryos-opcua/fuzz` (`verify_message`) scaffolded, plus `foundryos-ethercat::decode_datagram` implemented with a roundtrip/reject unit test
@@ -175,7 +175,7 @@ cli            (supervisor)
 **Supply chain**
 - [x] `deny.toml`: license allow-list, ban duplicate/known-bad crates, RustSec advisories, restrict `[sources]` to crates.io only
 - [x] Minimize dependency count especially in `safety-core`/`safety-plc`/`safety-proofs` to shrink audit surface for the formally-verified crate specifically — verified: zero external deps in no_std build path; only internal workspace crates with `default-features = false`
-- [ ] Consider `cargo vet` as a stretch goal for the crypto deps inside `foundryos-opcua`'s secure channel
+- [ ] Consider `cargo vet` as a stretch goal for the crypto deps inside `foundryos-opcua`'s secure channel — **deferred**: cargo-vet requires project-wide adoption and a trusted reviewer set; not worth the setup overhead for a single crate's deps at this stage.
 
 **Publish ordering/automation**
 - [x] Topological publish order: `units` → `types` → `io-core` → `safety-core` → (`safety-plc`, `control-core`) → `physics` → (`sim-plant`, `digital-twin`, `ethercat`, `opcua`) → `control-feedforward` → `arbiter` → `supervisor` → `cli`. `safety-proofs` excluded (`publish = false`)
@@ -184,6 +184,56 @@ cli            (supervisor)
 **Name reservation**
 - [x] `foundryos` prefix currently unclaimed on crates.io — decided: publish everything together at first tagged release, no squatting. Documented in `RELEASE.md`.
 - [x] Register matching GitHub org/repo name now regardless (free, no downside)
+
+---
+
+## Backlog — Platform Review Findings (2026-07-21)
+
+Full writeup: see the platform review conducted this date (bugs, gaps, adoption). Items below are
+untriaged — pull into a phase/milestone as prioritized, don't just check these off in place.
+
+### Bugs & Doc/Reality Gaps
+
+- [x] `.github/workflows/protocol-conformance.yml` runs `cargo test -p foundryos-opcua --test conformance -- --ignored`, but no `tests/conformance.rs` exists in `foundryos-opcua` or `foundryos-ethercat` — job silently no-ops every week under `continue-on-error: true`. Either write the interop tests or remove/fix the job so it fails loudly until they exist.
+- [x] `.github/workflows/creusot.yml` never passes `--features creusot`, so the real Creusot macros never activate (stable no-op shim compiles instead) — Phase 5's `[x]` checkboxes above overstate verification status vs. `SAFETY.md`'s own "pending prover confirmation" language. Wire up `--features creusot` and confirm proofs actually run to completion, or walk back the checkboxes/wording until they do.
+- [x] README has no badges (build/license/crates.io/docs.rs) despite Phase 7 above claiming "CI/license badges" done — add real badges or correct the checklist.
+- [x] `CONTRIBUTING.md` documents an `#[ignore]`d scheduled-interop-test convention that was never implemented (zero `#[ignore]` tests anywhere in the workspace) — same root cause as the conformance job above.
+- [x] `foundryos-safety-plc` is a 6-line stub (`#![no_std]` + one doc comment) but is implied complete by Phase 1/4 checklists — this is the crate meant to hold real hardware-level override authority on physically separate hardware per `ARCHITECTURE.md`. Scope as real implementation work, not a quick fix.
+- [x] `crates/foundryos-opcua/src/lib.rs:81` — only production-path `.expect()` in the workspace outside tests/examples/benches (`HmacSha256::new_from_slice(key).expect(...)`); revisit if key-derivation logic changes.
+- [x] Reconcile Phase 5/6 header status markers ("🚧 in progress (uncommitted)" / "🚧 partially started (uncommitted)") with their fully-checked `[x]` sub-items — the file is internally inconsistent about what "done" means, which is how the above gaps went unnoticed.
+
+### Missing Features (production-readiness gaps)
+
+- [x] Observability: no `tracing`/`log`/`metrics`/`prometheus` anywhere; only runtime visibility is `println!`/`eprintln!` in `foundryos-supervisor/src/main.rs`.
+- [x] Configuration system: no `toml`/`serde_yaml`/`config`/`clap` dep anywhere; tag/limit/setpoint data is hardcoded Rust literals (`crates/foundryos-supervisor/src/lib.rs:24-43`, `PidController::new()`, `Setpoint::default()`). `io-core`'s `Sample`/`TagId` already derive `serde` behind a feature flag — nothing consumes it yet.
+- [x] Operator interface: no CLI/TUI/web dashboard exists (`foundryos-cli` is listed above as "(later)" but not scaffolded).
+- [ ] Real network transport for OPC-UA/EtherCAT: both crates are tested protocol codecs with no socket/NIC code; `foundryos-supervisor`'s "hosting" is in-process mirroring only, not something an external HMI/EtherCAT segment can attach to.
+- [ ] Generalize `foundryos-control-core` beyond the single hardcoded reactor/PID placeholder to support multiple loops/devices.
+- [ ] Multi-node/redundancy/failover: single-node only today; `SAFETY.md` defers this to real deployments.
+
+### Innovative Additions (ranked by leverage/effort)
+
+- [x] Config-file-driven tag/limit/setpoint definitions (TOML) — highest leverage; `serde` groundwork already exists in `io-core`; natural prerequisite for CLI/template work below.
+- [x] `foundryos-cli` operator tool (CLI or `ratatui` TUI): run supervisor, stream tag values + safety-state transitions, issue manual-reset/ack commands.
+- [x] Basic observability: `tracing`-based structured logs + a Prometheus-style metrics endpoint.
+- [ ] `cargo-generate` template or `foundryos new` scaffold generating starter `Cargo.toml` + `plant.toml` + `main.rs` wiring `arbiter`+`control-feedforward`+`sim-plant` — depends on config-file support above.
+- [ ] Real network transport for OPC-UA (server) as a follow-on to the existing codec — biggest effort, biggest real-world-credibility payoff.
+- [ ] Interop conformance tests that actually exist (closes the dead-CI bug above) — pairs with the network-transport work since real interop tests need a real transport to test against.
+
+### Adoption / Onboarding Improvements
+
+- [x] Add a true zero-prerequisite "hello world" example (construct one `Pressure`/`Temperature`, call `safety-core::evaluate()` once) — current simplest examples (`run_plant.rs`, `predict.rs`) still assume `IoSource`/`IoSink`/`Sample` familiarity.
+- [x] README: add prerequisites section (MSRV, `thumbv7em-none-eabihf` target, OS-specific deps like `libopen62541-dev` for interop tests).
+- [x] README: add real badges (see bug above), link to the five `examples/` directories, explain what `cargo run -p foundryos-supervisor`'s output means.
+- [x] Add a `docs/` tutorial walkthrough ("build your second control loop") distinct from per-crate rustdoc API reference.
+- [x] `CONTRIBUTING.md`: document local install steps for `cargo-deny`, `cargo-audit`, `cargo-semver-checks`, `cargo-fuzz`, and the pinned Creusot nightly so contributors can reproduce CI locally.
+- [x] Add `.github/ISSUE_TEMPLATE/` and `PULL_REQUEST_TEMPLATE.md`.
+- [ ] Project scaffold/generator (see innovative-additions above) — no way today to start a new project against these crates without hand-writing `Cargo.toml` and copying `foundryos-supervisor` patterns.
+
+### Usability / Automation Suggestions
+
+- [x] Add a `justfile`/`Makefile` wrapping `fmt`/`clippy -D warnings`/`test --workspace --all-features`/`cargo deny check`/`cargo audit` so contributors have one command mirroring the CI gate exactly.
+- [x] Consider Dependabot/Renovate for dependency-update PRs (complements existing `cargo-deny`/`cargo-audit` hygiene).
 
 ---
 

@@ -28,6 +28,9 @@ foundryos-sim-plant.workspace = true
 foundryos-arbiter.workspace = true
 foundryos-ethercat = { workspace = true, optional = true }
 foundryos-opcua.workspace = true
+foundryos-config.workspace = true
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [features]
 default = []

@@ -54,6 +54,21 @@ When the minimum supported Rust version (MSRV) is bumped:
 - Post-1.0: MSRV bumps remain a minor-version change per SemVer, documented in each
   crate's `CHANGELOG.md` under `### Changed`.
 
+## Creusot maintenance
+
+`foundryos-safety-proofs` pins to a specific nightly toolchain with Creusot. This
+requires **recurring maintenance** independent of the stable-Rust release cadence:
+
+- Whenever Creusot bumps its required nightly, `foundryos-safety-proofs` must be
+  re-validated against the new toolchain. This is tracked in
+  `.github/workflows/creusot.yml` and is **never a gating** CI job.
+- Creusot version bumps are documented in the workspace `CHANGELOG.md` under
+  `### Changed` and do not affect the lockstep version of the published crates
+  (since `safety-proofs` is `publish = false`).
+- If a new nightly breaks proofs, the fix is to pin to a known-good nightly
+  temporarily and file an issue. The safety invariants remain fully tested by
+  `proptest` property tests in `foundryos-safety-core` regardless of Creusot status.
+
 ## Yank vs re-release
 
 `cargo yank` does not remove a bad version from the world — existing lockfiles can still

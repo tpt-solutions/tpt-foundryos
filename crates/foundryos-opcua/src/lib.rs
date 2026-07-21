@@ -5,6 +5,11 @@
 //! Crypto uses vetted RustCrypto primitives inside the hand-rolled secure-channel
 //! framing rather than hand-rolling AES/SHA. The implemented security policy is
 //! `Basic256Sha256`.
+//!
+//! The TCP server transport is behind the `tcp` feature flag (requires `tokio`).
+
+#[cfg(feature = "tcp")]
+pub mod transport;
 
 use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
@@ -77,8 +82,11 @@ pub fn derive_symmetric_key(client_nonce: &Nonce, server_nonce: &Nonce) -> [u8; 
 }
 
 /// Compute the HMAC-SHA256 signature over `msg` with `key` (Basic256Sha256 signature).
+///
+/// # Panics
+/// Never panics: `Hmac::new_from_slice` accepts keys of any length per the HMAC spec.
 pub fn sign(key: &[u8; SYM_KEY_LEN], msg: &[u8]) -> [u8; SYM_KEY_LEN] {
-    let mut mac = HmacSha256::new_from_slice(key).expect("key length is valid");
+    let mut mac = HmacSha256::new_from_slice(key).expect("HMAC accepts any key length");
     mac.update(msg);
     let result = mac.finalize().into_bytes();
     let mut sig = [0u8; SYM_KEY_LEN];

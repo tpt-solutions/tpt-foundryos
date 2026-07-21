@@ -6,6 +6,7 @@
 //! digital-twin-driven feed-forward controller.
 
 use foundryos_arbiter::{Arbiter, Arbitration, TagMap};
+use foundryos_config::PlantConfig;
 use foundryos_control_core::Setpoint;
 use foundryos_control_feedforward::FeedForwardController;
 use foundryos_safety_core::{Limit, Limits, SafetyState};
@@ -55,6 +56,35 @@ pub struct Supervisor {
 }
 
 impl Supervisor {
+    /// Construct a supervisor from a TOML configuration file.
+    ///
+    /// Reads the config, builds limits/setpoint, and wires up the arbiter
+    /// with the simulated plant backend.
+    pub fn from_config(config: &PlantConfig) -> Self {
+        let limits = config.limits();
+        let setpoint = config.setpoint();
+        let plant = SimPlant::new();
+        let arbiter = Arbiter::new(
+            plant,
+            limits,
+            TagMap {
+                reactor_temp: sim_tags::REACTOR_TEMP,
+                reactor_pressure: sim_tags::REACTOR_PRESSURE,
+                cell_voltage: sim_tags::CELL_VOLTAGE,
+                coolant_flow: sim_tags::COOLANT_FLOW,
+            },
+        );
+        Self {
+            arbiter,
+            controller: FeedForwardController::new(),
+            setpoint,
+            cycles: 0,
+            last_voltage: foundryos_units::Voltage::from_milli_volt(0),
+            last_coolant: foundryos_units::MassFlow::from_kg_per_s(0, 0),
+            opcua: OpcuaHost::new(),
+        }
+    }
+
     /// Construct a supervisor driving the simulated plant toward `setpoint`.
     pub fn new(setpoint: Setpoint) -> Self {
         let plant = SimPlant::new();

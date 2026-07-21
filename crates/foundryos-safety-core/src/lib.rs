@@ -22,7 +22,7 @@
 //!    timestamp is strictly newer than the last accepted one within the timeout
 //!    window; a stale command can never be accepted as fresh.
 
-use foundryos_types::{
+pub use foundryos_types::{
     OverrideDecision, ProposedCommand, SafetyVerdict, TagId, Timestamp,
 };
 use foundryos_io_core::Sample;

@@ -1,0 +1,23 @@
+[package]
+name = "foundryos-cli"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+repository.workspace = true
+authors.workspace = true
+homepage.workspace = true
+description = "Operator CLI for FoundryOS supervisor — run, monitor, and manage the plant"
+readme = "README.md"
+keywords = ["isru", "lunar", "safety", "cli", "operator"]
+categories = ["command-line-utilities"]
+exclude = ["benches/", "fuzz/"]
+
+[dependencies]
+foundryos-config.workspace = true
+foundryos-supervisor.workspace = true
+foundryos-safety-core = { workspace = true }
+foundryos-control-core.workspace = true
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
